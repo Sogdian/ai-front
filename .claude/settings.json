@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"E:\\Work\\ai-front\\.claude\\hooks\\secret-scan.ps1\""
+          }
+        ]
+      }
+    ]
+  }
+}
