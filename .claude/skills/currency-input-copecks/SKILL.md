@@ -103,4 +103,4 @@ npx eslint "src/путь/к/файлу.tsx"
 - Не каждый `CurrencyInput` в проекте про копейки — их больше двадцати. Смотреть на имя поля модели (`*Copecks`) и на то, что реально уходит на сервер.
 - `!= undefined` (нестрогое) ловит и `null`, и `undefined`: в спецификации `null == undefined` даёт `true`, и это единственная такая пара. Для поля типа `number | undefined` точнее строгое `!== undefined`.
 - Правило `eqeqeq` в проекте не настроено, оба варианта проходят линтер.
-- Разбор языковой части — `memory/js-ts-gaps-results.md`, запись от 2026-08-04. Результат задачи — `memory/react-base-results.md`, TM-7669.
+- Разбор языковой части — `memory/results/js-ts-gaps-results.md`, запись от 2026-08-04. Результат задачи — `memory/results/react-base-results.md`, TM-7669.

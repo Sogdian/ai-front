@@ -31,12 +31,12 @@ description: |
 
 ## Материалы
 
-- `E:\Work\ai-front\memory\design-review-checklist.md` — чек-лист команды (конспект вики),
+- `E:\Work\ai-front\memory\design-review\design-review-checklist.md` — чек-лист команды (конспект вики),
   пять разделов: контекст и масштаб / архитектура и устойчивость / план внедрения /
   примеры и схемы / итоги. По каждому — «что проверить», «частые ошибки», «рекомендации».
-- `E:\Work\ai-front\memory\design-review-example-tm-4997.md` — образец принятого документа
+- `E:\Work\ai-front\memory\design-review\design-review-example-tm-4997.md` — образец принятого документа
   (интеграция TanStack Query). Смотреть не только текст, но и **что вынесено таблицами**.
-- Готовый пример по этой процедуре — `E:\Work\ai-front\memory\tm-7806-design-review.md`.
+- Готовый пример по этой процедуре — `E:\Work\ai-front\memory\design-review\tm-7806-design-review.md`.
 
 Рабочий файл документа класть в `E:\Work\ai-front\memory\tm-XXXX-design-review.md`.
 

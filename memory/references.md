@@ -9,4 +9,4 @@
 - *(остальные стабильные пути/ID/адреса добавляй по мере появления)*
 
 ## Вики команды
-- **Чек-лист дизайн-ревью по техническим задачам:** https://wiki.skbkontur.ru/pages/viewpage.action?pageId=994380430 — конспект сохранён в `memory/design-review-checklist.md`
+- **Чек-лист дизайн-ревью по техническим задачам:** https://wiki.skbkontur.ru/pages/viewpage.action?pageId=994380430 — конспект сохранён в `memory/design-review/design-review-checklist.md`

@@ -9,7 +9,7 @@
 - **Код:** `E:\Work\NM\taxmon\Taxmon.Front`
 - **Фронтенд:** `E:\Work\NM\taxmon\Taxmon.Front\ClientApp` — здесь идёт вся повседневная работа
 - **Активные цели и стримы:** `E:\Work\ai-front\memory\focus.md`
-- **Результаты задач:** `memory\react-base-results.md` (обычные задачи), `memory\react-perf-results.md` (цель по производительности React), `memory\js-ts-gaps-results.md` (цель по пробелам в JS/TS)
+- **Результаты задач:** `memory\results\react-base-results.md` (обычные задачи), `memory\results\react-perf-results.md` (цель по производительности React), `memory\results\js-ts-gaps-results.md` (цель по пробелам в JS/TS)
 - **Стабильные ID/пути/адреса:** `E:\Work\ai-front\memory\references.md`
 - **Конвенции команды по коду** — в памяти агента: стайлгайды по селекторам zustand, хукам TanStack Query, `useMemo`, чтению фичафлагов
 
