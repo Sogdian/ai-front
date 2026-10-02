@@ -117,6 +117,7 @@ E:\Work\ai-front\
 - `/design-review` — подготовить документ дизайн-ревью по задаче (до кода): сбор фактуры по коду, чек-лист команды, блок открытых вопросов
 - `/storybook-story` — создать Storybook-story для компонента по конвенциям команды
 - `/react-ui-fileuploader` — ранбук по `@skbkontur/react-ui` FileUploader (образ документа, валидация, иконки)
+- `/utk-column-config` — как настраивается колонка УТК: `formatter` / `Component` / `filter` / `columnType`, колонки с датами (`DateOnly`, `DateTimeInUtc`, `DateMsk`), подсказка и фильтр по МСК
 - `/isolated-table-store` — таблица под `IsolatedTableStoreProvider` ведёт себя странно: часть компонентов читает глобальный стор вместо контекстного
 
 > Проектные скиллы (сборка/тесты/деплой Taxmon.Front) добавляй по мере появления через `/claudeception`.
