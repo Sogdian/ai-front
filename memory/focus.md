@@ -38,7 +38,7 @@
 - `results/react-perf-plan.md` — фазы, метрика «до/после», статус.
 - `results/react-perf-checklist.md` — чек-лист анти-паттернов под наш стек (черновик вики).
 - `results/react-perf-candidate-a.md` — эталонный цикл (baseline→фикс→замер) по AisRequestsContainer.
-- `results/react-perf-results.md` — копилка подтверждённых результатов до/после (запись 1: AisRequestsContainer ✅).
+- `results/react-perf-results.md` — копилка подтверждённых результатов (замером или структурно): TM-7654, TM-7456, TM-7422, TM-6816, TM-6811.
 
 ### 🎯 Цель: устранить пробелы в JS / TS
 - **Период:** старт 2026-08-04 → бессрочно, пересмотр вместе с полугодовыми итогами.
