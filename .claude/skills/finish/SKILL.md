@@ -34,35 +34,37 @@ description: Завершение сессии. Дописывает запис�
 1. [нумерованный список — только высокосигнальное; рутина живёт в focus.md, не здесь]
 ```
 
-**Вставка сверху (Windows/PowerShell)** — новая запись идёт ПОСЛЕ шапки файла, ПЕРЕД первой существующей записью `## `. Атомарно:
+**Вставка сверху (Windows/PowerShell)** — новая запись идёт ПОСЛЕ шапки файла, ПЕРЕД первой существующей записью `## [`.
+
+**Ловушка кодировки — почему рецепт именно такой.** `sessions-history.md` хранится как UTF-8 с BOM и окончаниями CRLF. Windows PowerShell 5.1 читает `Get-Content` без `-Encoding` как ANSI: кириллица превращается в «Р¶СѓСЂРЅР°Р»», а `Set-Content -Encoding UTF8` записывает уже испорченный текст обратно. Так портились шапка и записи сентября (починено 2026-10-05). Кириллицу прямо в тексте PowerShell-команды тоже не писать: как её передаст инструмент, зависит от кодовой страницы. Поэтому:
+
+1. Запись пишется в файл инструментом Write (в папку scratchpad, например `finish-entry.md`) — это обычный UTF-8.
+2. Скрипт целиком на ASCII, файлы читает и пишет через .NET с явной UTF-8; BOM и CRLF сохраняются.
 
 ```powershell
 $hist = 'E:\Work\ai-front\memory\sessions-history.md'
-$entry = @'
-## [имя сессии]
-
-**Сделано:**
-- ...
-
-**Решения:**
-- ...
-
-**Следующие шаги:**
-1. ...
-'@
-$lines = Get-Content $hist
-$idx = ($lines | Select-String -Pattern '^## ' | Select-Object -First 1).LineNumber
-if ($null -eq $idx) { $idx = $lines.Count + 1 }
-$head = $lines[0..($idx-2)]
-$tail = $lines[($idx-1)..($lines.Count-1)]
-($head + ($entry -split "`r?`n") + '' + $tail) | Set-Content $hist -Encoding UTF8
+$entryFile = '<путь к finish-entry.md в scratchpad>'
+$utf8Bom = New-Object System.Text.UTF8Encoding($true)
+$text = [System.IO.File]::ReadAllText($hist, $utf8Bom)
+$eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+$entry = [System.IO.File]::ReadAllText($entryFile, (New-Object System.Text.UTF8Encoding($false))).Trim()
+$entry = ($entry -replace "`r?`n", $eol) + $eol + $eol
+$m = [regex]::Match($text, '(?m)^## \[')
+$idx = if ($m.Success) { $m.Index } else { $text.Length }
+[System.IO.File]::WriteAllText($hist, $text.Insert($idx, $entry), $utf8Bom)
 ```
 
-Альтернатива для маленького файла: Read весь файл, вставить запись после шапки, Write обратно.
+Рецепт проверен 2026-10-05 на копии файла: BOM и CRLF сохранены, прежние записи целы, прирост размера равен размеру записи. После вставки — быстрая проверка, что порчи нет:
+
+```bash
+grep -c "вЂ\|Р[°-µ]" "E:/Work/ai-front/memory/sessions-history.md"
+```
+
+Должно быть `0`. Правку целого файла через Read + Write не использовать: можно потерять BOM и CRLF.
 
 **Size guard:** если файл > 200 КБ — дописать завершённые месяцы в архив своего квартала в папке `memory/sessions-history-old/`
 (`sessions-history-YYYY-QN.md`), оставив в активном файле текущий месяц. НЕ ротировать автоматически —
-сначала предупредить оператора. Архивы перечислены в шапке активного файла; при `/start` они не грузятся.
+сначала предупредить оператора. Переносить записи тем же способом (.NET с явной UTF-8, не `Get-Content` / `Set-Content` без кодировки). Архивы перечислены в шапке активного файла; при `/start` они не грузятся.
 
 ### Фаза 3: Опциональные правки (только если реально менялось)
 
