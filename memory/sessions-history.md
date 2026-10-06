@@ -11,6 +11,33 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-10-06] Taxmon.Front — TM-7595 проверка подписи на стенде, откат uploadTemporaryFile
+
+**Сделано:**
+- **/start** и вопрос про лицензию КриптоПро (просрочена 06.12.2025, оператор продлил). Проверка подписи плагином от лицензии не зависит: ошибка `ASN1 wrong tag` была из-за файла (xlsx с расширением `.sgn`, base64 начинался с `UEsDB…`), а не лицензии.
+- **TM-7595, отладка по логам плагина.** Временные `[TMP]`-логи в `verifySigns` / `verifySignaturePair`. Настоящая откреплённая подпись сделана в Контур.Крипто (раздел «Подписать», «Присоединённая подпись» выключена, `.sig` → `.sgn`): `crypto.verify` вернул `result:[{hash}]`. Тест «неверной пары» сначала не удался: документ `1Шаблон…` оказался копией (совпали размер 53135, `lastModified`, длина base64 70848, хеш). С `ControlProcedures_20260127_5.xls` плагин вернул `result:[]` **без исключения** → код считал пару верной. Исправлено: `return signers.length > 0` (`verifySignature` → `Promise<IToolboxFilledCertificate[]>`).
+- **Код ветки `tm-7595-check-sign`:** `verifySignaturePair` с окном `showRequestErrorModal("Не удалось проверить подпись")` и `return false` (в т.ч. без плагина; `getToolbox` без плагина отдаёт `null`); блокировка «Сохранить» двумя флагами `isUploadingFile` / `isUploadingSign` с `try/finally` (`isDisableSaveButton`); `Tooltip` «Подпись не соответствует документу» на неверной подписи (проп `tooltipText`); иконка слева от имени в `UploadFileLabel` (документ / красный `IconXCircleSolid16`), фон вместо рамки; `getSignKey`, `setSignInvalid`. `check-ts` и eslint чистые. Иконку типа файла в «Файл документа» рисует `FileUploader` из `react-ui`, а не `FileIcon.tsx`.
+- **`hideFiles` у подписей прячет текст валидации** (список файлов не рисуется, остаётся только красная рамка); оператор оставил `hideFiles` и пользуется `UploadFileLabel`. Расширение проверяется `validateBeforeUploadSigns` (`.sgn`).
+- **Откат `uploadTemporaryFile`.** Оператор перевёл загрузку на `uploadTemporaryFile` (TM-7613), на «Подписать» вылез `404 drive:not-found` на `uploads/{uuid}/content`: `DocResponseRequest12Footer.tsx:111` (`isNewFile`) качает файл по `document.file.id`, а `id` стал `uuidv4()`. Откат сделал дважды (первый раз через `git revert --no-commit` с конфликтом, второй — правками); итог: `client.upload` / `drivePath` / `urlParams.organizationId`, `driveDocument?: DriveDocument`. Проверено по бекенду: путь временного файла он принимает (`MoveFileToPermanentStorageAsync` → `GetContentAsync` по пути блоб-хранилища), для переезда по TM-7613 нужно править футер.
+- **Ошибки не по задаче, разобраны по коду бекенда** (`E:\Work\NM\taxmon`, `taxmon.nalog3.service`): `500 create-response-file:documents-request-not-found` — Taxmon передаёт в nalog3 `RequestId` строки `nalog3.submit_documents_request`, а в базе nalog3-сервиса такого запроса нет, воспроизводится на мастере; `401 notarius-ex/users/certs` в модалке сертификатов — `CertificateListControl` без `accessToken`/`env` (Prod), воспроизводится на мастере; CORS `checksession` — из `@skbkontur/km-tracker`.
+- **Три `/check` и один `/review` по TM-7595.** Замечания: сравнение «нет исключения = верно»; перепутанный `addUploadedSign`; несуществующий `client.uploadTemporaryFileMutationAsync`; `TemporaryFileModel` без `drivePath`/`id`; выдуманный `uuidv4()`; флаг блокировки без `finally`; `catch (error)` без `return` (TS2366); общий `UploadFileLabel` с зашитым текстом; шум в диффе `.less` (rename + CRLF→LF). Приняты и исправлены; не приняты: иконка и отступ в общем компоненте (оператор: «нормально»), тихий выход из «Сохранить» при неверной подписи (ошибка видна в подсказке), `tooltipText` как функция (на усмотрение).
+- **Запись TM-7595 в `react-base-results.md` обновлена** (Блок 1: подсветка, подсказка, блокировка, окно ошибки, откат, результат проверки на стенде; Блок 2: эпизоды, ошибки не по задаче, открытый хвост).
+- **Память:** `feedback-mark-uncertainty-no-drive-by-claims` дополнена (с 2026-10-06 догадки запрещены, конкретные шаги, смотреть названный ветку/файл).
+- **Подлитый master:** оператор спросил, есть ли в ветке коммит `e887231` («add ExternalIntegration attributes», ветка `tm-7805-extern-attrs`). Локально такого объекта и ветки нет — нужен `git fetch`.
+
+**Решения:**
+- Проверка подписи: пара верна, только если плагин вернул непустой список подписантов; ошибка плагина или его отсутствие — окно + «подпись неверна».
+- Загрузка в форме ответа остаётся на `client.upload` до перевода DocRequests12 в рамках TM-7613 (с правкой футера).
+- Иконка и отступ в общем `UploadFileLabel` оставлены для всех форм.
+- `401 notarius-ex` и `500 documents-request-not-found` — не наши, на мастере воспроизводятся.
+
+**Следующие шаги:**
+1. TM-7595: вернуть имя `UploadFileLabel.less` и CRLF (замечание ревью); проверить на стенде замену документа при двух подписях; после отката убедиться, что `404 drive:not-found` на «Подписать» ушёл.
+2. `git fetch` и проверить, входит ли `e887231` (`tm-7805-extern-attrs`) в ветку после подлива master.
+3. Решить судьбу `tooltipText` (функция вместо строки).
+4. TM-7613: при переводе DocRequests12 на `uploadTemporaryFile` править `DocResponseRequest12Footer.tsx` (брать `originalFile`).
+5. Тянется: `500 documents-request-not-found` (спросить бекендера/смотреть базу стенда); ведущие нули в коде группы компаний (TM-8070); хвосты TM-8086 из записи от 2026-10-02.
+
 ## [2026-10-05] Taxmon.Front — TM-7595 проверка подписи, TM-7895; AI OS: stash, ротация, формат копилок
 
 **Сделано:**
