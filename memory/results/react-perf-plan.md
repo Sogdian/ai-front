@@ -25,7 +25,7 @@
 | 4. Итог + ретро | ноя–дек 2026 | Сводка до/после, метрики, привычки | подтверждение цели |
 
 ## Кандидаты (растущий список — Фаза 1)
-- **A. `AisRequestsContainer`** 🔴 — inline `value={{}}` в Context.Provider + новый хендлер, в `.map`-списке. Эталонный кейс. Файл: `Modules/FnsInteraction/Pages/AisDocRequests/Containers/AisRequests/AisRequestsContainer.tsx`. Детали: `react-perf-candidate-a.md`.
+- **A. `AisRequestsContainer`** (теперь `DocRequests12Container`) ✅ закрыт 2026-10-12 — inline `value={{}}` в Context.Provider + новый хендлер, в `.map`-списке. Эталонный кейс. Файл: `Modules/FnsInteraction/Pages/DocRequests12/Containers/DocRequests12/DocRequests12ContainerComponent.tsx`. Детали: `react-perf-candidate-a.md`.
 - **B. `UserProvider` / `UserContext`** 🟡 — inline `value={{}}` в глобальном контексте, model+status слиты. Файл: `Api/UserContext.tsx`.
 - **C. `MacroeconomicFactors22SanctionsListItem`** 🟡 (отложен, вернуться) — список санкций «Описание санкций». Родитель `MacroeconomicFactors22SanctionsList` уже мемоизировал хендлеры (`useCallback`) и передаёт стабильный `factor={item}`, но сам элемент — `React.FC` без `React.memo` → при ререндере родителя (добавление/удаление/редактирование санкции) перерисовываются все карточки, и существующий `useCallback` не даёт пользы. Не хватает `React.memo` на элементе. Файлы: `.../MacroeconomicFactors22SanctionsList(.tsx)` + `.../MacroeconomicFactors22SanctionsListItem.tsx`.
 
@@ -37,6 +37,6 @@
 - [x] План создан
 - [x] Чек-лист анти-паттернов (Фаза 0) — `react-perf-checklist.md`
 - [x] Profiler/React DevTools опробован на ClientApp (Highlight updates + Profiler «why did this render»)
-- [x] Эталонный цикл по кандидату A — фикс готов и подтверждён (см. `react-perf-results.md`, запись 1). Остаток: баг №1 (inline context value) отложен.
+- [x] Эталонный цикл по кандидату A — фикс готов и подтверждён (см. `react-perf-results.md`, запись 1). Баг №1 (inline context value) разобран 2026-10-12: источник лишних рендеров был в подписке на весь стор, закрыто `memo` + селекторами (4 пункта → 1), запись 1 в `react-perf-results.md`.
 - [ ] Инвентаризация (Фаза 1) — поиск остальных кандидатов
 - Результаты замеров: `react-perf-results.md`
