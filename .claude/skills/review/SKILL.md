@@ -10,7 +10,7 @@ description: |
 # /review — проверка всех изменений ветки
 
 ## Что делает
-Полное ревью ветки задачи: суммарный дифф относительно master + все коммиты ветки.
+Полное ревью фронтового кода ветки задачи (`ClientApp/`): суммарный дифф относительно master + все коммиты ветки.
 
 ## Шаги
 
@@ -19,8 +19,9 @@ description: |
 git -C E:\Work\NM\taxmon\Taxmon.Front branch --show-current
 git -C E:\Work\NM\taxmon\Taxmon.Front log --oneline origin/master..HEAD   # коммиты ветки
 git -C E:\Work\NM\taxmon\Taxmon.Front diff origin/master...HEAD --stat    # затронутые файлы
-git -C E:\Work\NM\taxmon\Taxmon.Front diff origin/master...HEAD           # суммарный дифф
+git -C E:\Work\NM\taxmon\Taxmon.Front diff origin/master...HEAD -- Taxmon.Front/ClientApp   # суммарный дифф ТОЛЬКО фронта
 ```
+- **Ревью только фронтового кода** (`ClientApp/`). Бекенд (`*.cs`, миграции, `*.verified.json`, тесты .NET) не читать и не комментировать. Если нужно понять, что отдаёт бекенд, — смотреть форму данных (типы в `Domain/**`, ответ в Network), не C#-код.
 - **Три точки** (`origin/master...HEAD`) — дифф от точки ответвления, а не от текущего master (не тащит чужие изменения master в ревью).
 - Если есть незакоммиченное (`git status -s` не пуст) — сказать об этом явно и включить в проверку (`git diff HEAD`).
 - Если дифф большой — смотреть по файлам, но НЕ пропускать файлы молча.
