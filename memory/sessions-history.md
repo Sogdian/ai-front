@@ -11,6 +11,28 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-10-15] Taxmon.Front — TM-8173 подпись, ревью TM-7714, колонка слева
+
+**Сделано:**
+- **/start**, дальше три задачи в разных ветках.
+- **/review ветки `tm-7714-response-prolongation`** (чужая задача, записей в копилки не делал). Вопрос про `IGlobalStatusConfig` и `Record` в `InquiryCardGlobalStatus.tsx`: `Record<InquiryThreadStatusModel, …>` нужен (проверка полноты карты при новом статусе), интерфейс не обязателен, но в стиле соседнего `ThreadEntryConfigItem`. Замечания: `isLastEntryFollowed` не сбрасывается после успеха, лишний импорт в `ProlongationDecisionModal.module.less`; минимальная дата «завтра» оператор подтвердил как верную, замечание снято. Выяснил, что `InquiryThreadStatusModel` лежит в `Domain/Models/Inquiries/`, генерируется из C# и не хранится в гите, поэтому локально значения `ProlongationRequested` нет (скилл `/stale-domain-client`).
+- **TM-8173 (ветка `tm-7595-check-sign`), несколько кругов `/check`.** Учтены: «Сохранить» блокируется по `fileValidationError` (добавлен в зависимости `handleFormSubmitButton`), ошибка сбрасывается при валидном файле и через `onRemove` у `FileUploader` (`handleRemoveFileUploaderSigns`; первая попытка в `handleRemoveSigns` не работала, потому что тот обработчик у списка принятых подписей); удалены `uploadedSignRef`, `fileName`, лишний `useRef`. Замечание про близкие имена двух обработчиков оператор отклонил.
+- **Объединение коммитов.** Четыре локальных коммита ветки сведены в один `[TM-7595] [front-end]  fix bug 1` (префикс добавил хук Husky). Я дописал `Co-Authored-By`, оператор попросил убрать: коммит пересоздан без строки, правило записано в память `feedback-commit-message-exact-no-trailer`.
+- **Цвет иконки файла подписи.** Разобрал по исходникам react-ui 6.1.3: спиннер загрузки красят токены `spinner*`, крестик и кнопку «Загрузить» — `fileUploaderIconColor`, иконку типа файла — `fileUploaderFileType<Тип>IconColor` (для `.sgn` — `Unknown`). Оператор сделал тему с `fileUploaderFileTypeUnknownIconColor` и `hideFiles={!uploadingSignsCount && fileValidationError === null}` (коммит `8a973b74f0`); `/check` без замечаний. Моя ошибка: сказал, что из темы пропал `fileUploaderIconColor`, на деле его в коммитах не было.
+- **Запись TM-7595 в `react-base-results.md` обновлена** (два пункта в Блоке 1, два эпизода в Блоке 2, хвост и даты).
+- **Ветка `tm-8086-12-13-scenario-list`: колонка `DocumentCount`.** Значения были справа: `createRenderAndStateColumns.ts:92` выравнивает вправо колонки с фильтром `Amount`/`Number`, а заготовка типа `Number` ставит `Amount`. Закомментированный `columnType: String` не помогал: заготовка берётся по `meta.columnType` с бекенда. Решение: `filter: FilterType.Simple` для `DocumentCount` в `DocRequests12Table`. `/check`: убрать лишний импорт `TableColumnTypeModel` и откатить правку импортов в общем `Number.tsx` — обе сделаны, замечаний нет.
+
+**Решения:**
+- Сообщение коммита, которое дал оператор, использовать ровно как есть, без добавок.
+- Текст ошибки подписи остаётся общим из `validateFile`.
+- Минимальная дата срока ответа «завтра» во всех формах запросов (TM-7714) — верна.
+
+**Следующие шаги:**
+1. TM-8086: проверить в браузере, что у `DocumentCount` значения и заголовок слева, а в меню шапки нет лишнего поля фильтра.
+2. TM-7714 (чужая ветка): оператор решает по замечанию про `isLastEntryFollowed`; после перегенерации клиента `Domain/**` прогнать `check-ts`.
+3. TM-7595: три замечания ревью от 2026-10-07 по проверке подписи не закоммичены, вернуть имя `UploadFileLabel.less` и CRLF.
+4. Тянется: TM-8030 (фильтр «№» ждёт бекенд, «Сбросить» в `PossibleValues`), `500 documents-request-not-found`, TM-8070, TM-4784, TM-8197.
+
 ## [2026-10-14] Taxmon.Front — TM-8030 ревью, TM-8086 даты, тултип подписи
 
 **Сделано:**
