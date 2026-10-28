@@ -11,6 +11,23 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-10-28] Taxmon.Front — TM-8291 тип документа в поле «Договор»
+
+**Сделано:**
+- **/start**, дальше `/review` и `/check` ветки `tm-8256-inquiry-contract-type` (в трекере задача TM-8291): тип документа-основания (`documentBaseType`) доходит от карточки в сайдпейдже до формы ручного запроса, подпись в поле начинается с названия типа.
+- **Замечания ревью:** `type ?? "contract"` не срабатывал (тип всегда строка) — оператор заменил на `selectionTypeLabels[type] ?? selectionTypeLabels["contract"]`; добавлены `;` и двойные кавычки; упрощён тип `onListCardData` до `Partial<UserDocumentBody & IDocumentBaseType>`; убран лишний импорт `DocumentBaseModel`; пустые строки в `useListSelectionCardRawQuery.ts` убраны отдельным коммитом. Не принято: переименование `raw` → `row` в `createDocumentPatches.ts`. `tsc --noEmit` и eslint чистые.
+- **Запись TM-8291** добавлена сверху в `react-base-results.md`.
+
+**Решения:**
+- Неизвестный тип документа подписывается «Договор» (решение оператора).
+
+**Следующие шаги:**
+1. TM-8291: уточнить связь с TM-8256 (ветка и коммиты подписаны TM-8256, заголовок записи — TM-8291); спросить бекендера про ключи `additionalAgreement` и `contractAppendix` (в коде нашёл только `contract` и `pud`).
+2. TM-8086: применить правку `DocRequests12SectionUnavailable` (корневой `div` + `flex: 1`), затем `/check`.
+3. Storybook: story для `SidePagePickerButton`; завести копилку `results/storybook-results.md` и дописать цель в `CLAUDE.md`.
+4. TM-8076: поправить название задачи в `react-base-results.md`.
+5. Тянется: `500 documents-request-not-found`, TM-8070, TM-4784, TM-8197, три замечания ревью TM-7595, фильтр «№» в TM-8030 ждёт бекенд.
+
 ## [2026-10-27] Taxmon.Front — цель по Storybook, ревью и запись TM-8076
 
 **Сделано:**
