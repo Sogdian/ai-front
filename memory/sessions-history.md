@@ -11,6 +11,26 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-10-30] Taxmon.Front — TM-8318 Loading chunk, сортировка «Год», тесты
+
+**Сделано:**
+- **/start**, дальше несколько задач в разных ветках.
+- **Ширина карточек (`tm-8168-front-end-fixes`).** В карточках ПУД (`DocumentCardDetails`), договора, контрагента и операции `isFullPage` заменён на `isMediumPage`. Нашли расхождение: в адресе из примера оператора `/DocumentCard/` — это другой компонент `DocumentCard` (ширина 840px, не менялся). Задачу оператор не продолжил.
+- **Кнопка `WorkerTaskLogMessageFileAttachmentsButton`.** Радиус `Button` задаётся темой (`btnBorderRadiusSmall`), а не классом; объяснил схему с `ThemeContext.Provider`, файлы не менял.
+- **TM-8030 (`tm-8028-improve-inquiries-table`), подписи сортировки колонки «Год».** Колонка `String` получает фильтр `SimpleWord`, подписи «А → Я» зашиты в `createSortTitle(keyValue)` (`SimpleWordFilter.tsx`). Добавил ветку для `Year` с «По возрастанию / По убыванию». Оператор спрашивал, почему не хватает `columnType: Number` на странице: заготовка выбирается по `meta.columnType` с бека, страничный `columnType` лишь перезаписывает метку после склейки (`createHeaderConfig.ts:159-162`). Строка `Year: { columnType: Number }` в `InquiriesPageTable.tsx` бесполезна, решение убрать её не принято. Мой промах: предложил `Amount`, хотя оператор просил только сортировку.
+- **TM-8030, тесты `getInquiryExpireStatus.test.ts`.** Функция стала считать по местному времени (`date-fns`) и принимать дату ответа вместо `boolean`; тесты переписаны, блок про границу суток по Москве удалён. 19 тестов зелёные при TZ Москва, Окленд, Лос-Анджелес. Позже файл на диске оказался со старой версией (смена ветки).
+- **TM-8318 (`tm-8318-loading-chunk`), «Loading chunk failed» после долгой неактивности.** Причина: `[contenthash]` в имени чанка, после выкладки старые файлы пропадают. Сделал `loadWithChunkReload` в `Routing/Utils/lazyPage.ts`: при `ChunkLoadError` одна перезагрузка страницы, повтор не чаще раза в 10 секунд (`sessionStorage`). Два прямых `lazy` в `TableRowAction.tsx` переведены на `lazyPage`. Новый тест `lazyPage.test.ts` (4 теста), `tsc` чисто. На стенде не проверено.
+
+**Решения:**
+- Подписи сортировки «Года» меняем точечно через `createSortTitle`, фильтр не трогаем.
+- Для TM-8318 перезагрузка страницы, а не показ ошибки (несохранённые данные при этом теряются).
+
+**Следующие шаги:**
+1. TM-8318: проверить на стенде (выложить, открыть страницу, выложить снова, нажать документ); запись в `react-base-results.md` пока не сделана.
+2. TM-8030: убрать лишнюю строку `Year: { columnType: Number }`, дождаться бекенда по фильтру «№», проверить хвост из `utk-results.md`.
+3. TM-8168: уточнить, какой из двух компонентов считать карточкой ПУД (`DocumentCardDetails` или `DocumentCard`).
+4. Тянется: TM-8086 (`DocRequests12SectionUnavailable`), Storybook (story для `SidePagePickerButton`, копилка), TM-8291 (ключи `additionalAgreement`, `contractAppendix`).
+
 ## [2026-10-28] Taxmon.Front — TM-8291 тип документа в поле «Договор»
 
 **Сделано:**
