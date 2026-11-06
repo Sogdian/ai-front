@@ -11,6 +11,27 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-11-06] Taxmon.Front — TM-8093 Svk на TanStack, перевод страниц
+
+**Сделано:**
+- **/start**, затем вопрос, почему `/finish` не обновляет `focus.md`: правило в скилле — править только при изменении стримов, рядовые задачи живут в истории сессий и копилках. Из `/start` убрана проверка возраста `focus.md` (в `START.md` и в скилле `start`).
+- **TM-8093 (`tm-8093-svk-on-tan-stack`), несколько кругов `/check` и `/review` ветки.** Принято и исправлено: форма риска запрашивала `ContractType` вместо `RiskArea` (общий ключ кеша с формой сделки), `NoInfer` у необобщённых типов, `organizationId` в ключах справочников, `error: [a || b || c]` в хуке сделки, расширения `.ts` в импортах, лишний импорт `PageTabsModel`, синтаксическая ошибка с вызовом сброса кеша внутри `useMutation`.
+- **Перевод на TanStack:** страница контрольной процедуры (три запроса), страница риска (`useRiskDetailsPage`), `LinkedContracts`, `LinkedControlProcedures`, панель `ViewResultExecutionSidePage`. `useRequestModel` в модуле Svk больше нигде не используется (было 4 файла).
+- **Сброс кеша:** `invalidateSvkQueryKeysCache(queryClient, page)` с тремя наборами (`Contracts`, `ControlProcedureCard`, `RiskCard`); ключи вкладок добавлены в наборы; `onUpdateLinkedItems` у страницы риска вызывает сброс. Дубль вкладок процедуры в сторе удалён (поле, сеттер, эффекты хука, типы). Сброс добавлен и после удаления риска в панели сделки (`onSuccess`).
+- **Разбор TS:** `keyof`, `typeof`, `as const`, `NoInfer` — объяснил на примерах, оператор записал конспект, я поправил его.
+- **Запись TM-8093** добавлена сверху в `react-base-results.md`, дальше обновлялся пункт открытого хвоста.
+- Мой промах: `prettier --write` на целых папках переформатировал шесть `.less`, откатил через `git checkout`.
+
+**Решения:**
+- `focus.md` ведёт только стримы; проверка возраста `focus.md` в `/start` не нужна (решение оператора).
+- В `SvkAddLinkedItemsSidePage` оставлен `setLinkedIds(prev => [...prev, ...])` как в master (замена выбора отклонена).
+- В ветке остаётся файл `Modules/Documents/Utils/invalidateDocumentsListTablesCache.ts` (`import type`) и импорт `TaxmonClientContext.tsx` с расширением в трёх файлах: решение не принято.
+
+**Следующие шаги:**
+1. TM-8093: проверить в браузере счётчик вкладки, списки и сайдпейджи (после добавления/удаления связи), удаление сделки; пересчитать оставшиеся файлы Svk, где запросы идут не через TanStack (список из 33 файлов от 2026-11-05 устарел).
+2. TM-8318: проверка на стенде (тестировщики), TM-8030: убрать строку `Year: { columnType: Number }`, TM-8168: какой компонент считать карточкой ПУД.
+3. Тянется: Storybook (story для `SidePagePickerButton`, копилка), TM-8086 (`DocRequests12SectionUnavailable`), TM-8291 (ключи `additionalAgreement`, `contractAppendix`).
+
 ## [2026-11-05] Taxmon.Front — TM-8093 Svk на TanStack
 
 **Сделано:**
