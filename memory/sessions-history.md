@@ -11,6 +11,31 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-11-11] Taxmon.Front — TM-8351 фильтры в справочниках СВК
+
+**Сделано:**
+- **/start**, хвосты TM-8093 сняты, запись TM-8093 в `react-base-results.md` дополнена итогами двух кругов ревью (сброс по связям, `finally` в списках, замена выбора, обратная сторона правки, группы по вкладкам).
+- **TM-8351 (ветка `tm-7585-svk-reference-filters`, коммиты с префиксом TM-7585), несколько кругов `/check` и `/review`:**
+  - Колонка `Results` таблицы контрольных процедур: тип `SvkControlProcedureResultStatuses`, заготовка даёт поиск словом, поэтому нужен `filter: FilterType.PossibleValues` и `filterFormatter`. Новый компонент `SvkControlProceduresTableResults` (значок и текст), для `NotFilled` (нет в enum) — текст без значка и разделитель `::before`. Модель статусов — `ControlProcedureResultTypeModel` (три значения, `NotFilled` там нет).
+  - Найдено по проверкам: `icon` — готовый элемент, а не компонент (TS2604); `formatter` вызывается для каждой ячейки тела и ронял таблицу, убран; разделитель высотой 1px с текстом внутри, переделан.
+  - Колонки «Связанных КП / сделок/операций / рисков» читал по коду бека: тип `ConstantValues`, значения `"True"`/`"False"`, фильтр на беке есть; во фронте заготовка `ConstantValues` уже `PossibleValues`, правка не нужна (мою первую правку в `SvkRisksTable` убрали).
+  - `/review`: пропущена таблица `StrippedSvkResultsExecutionTable` (бек добавил `possibleValues` и туда), блок добавлен. Подвалы `getTableFooter` в четырёх таблицах, методы в клиенте есть.
+  - Разобрано, откуда `.ts` в путях импорта: подстановка автоимпорта WebStorm (`eslint --fix` не меняет путь, проверено `--fix-dry-run`); `allowImportingTsExtensions` добавлена `a152fb4050` (TM-8121). В `import type` расширение допустимо без опции; без неё 27 ошибок `TS5097` на обычных импортах.
+- **Запись TM-8351** добавлена сверху в `react-base-results.md` (Блок 1 для ревьюера, Блок 2 служебный).
+
+**Решения:**
+- TM-8351 — обычная задача (`react-base-results.md`), не УТК: таблицы используются как готовый компонент.
+- `allowImportingTsExtensions` из `tsconfig.json` не убирать: решение команды, отдельный вопрос автору.
+
+**Ошибки сессии (для себя):**
+- Сказал, что без опции упадут «16 файлов» с `.ts`. Реально 27 ошибок, и только на обычных импортах (`import type` с `.ts` проходит). Про поведение TypeScript надо проверять запуском `tsc`, а не считать файлы по `grep`.
+- Первым кругом пропустил таблицу `StrippedSvkResultsExecutionTable`: поиск обычных таблиц с колонкой `Status` по коду бека сделал только на `/review`. При работе с колонкой сразу искать все таблицы, которые берут её заголовок с бека.
+
+**Следующие шаги:**
+1. TM-8351: вернуть строку `allowImportingTsExtensions` в `tsconfig.json` (закомментирована для проверки), убрать `.ts` из пути импорта в `StrippedSvkResultsExecutionTable`.
+2. TM-8351: проверить в Network, что запрос с выбранными статусами возвращает нужные строки в трёх таблицах; спросить бекендера, будет ли `NotFilled` в enum; настроить WebStorm («Use file extension: Never»).
+3. Storybook: story для `SidePagePickerButton`, копилка `results/storybook-results.md`.
+
 ## [2026-11-10] Taxmon.Front — TM-8093 второй круг ревью: наборы сброса кеша
 
 **Сделано:**
@@ -29,9 +54,7 @@ Append-only журнал рабочих сессий, новые сверху.
 - Приём отладки кеша: `__TANSTACK_QUERY_CLIENT__` (есть в приложении) + `getQueryCache().subscribe` + обёртка над `invalidateQueries` с `console.trace`, выполнять до перехода без перезагрузки.
 
 **Следующие шаги:**
-1. TM-8093: отправить ответы ревьюеру по двум пунктам без правок, дождаться нового круга.
-2. Запись TM-8093 в `react-base-results.md` дополнить итогами двух кругов ревью (сброс по связям, `finally` в списках, замена выбора, сброс обратной стороны, группы по вкладкам).
-3. Storybook: story для `SidePagePickerButton`, копилка `results/storybook-results.md`.
+1. Storybook: story для `SidePagePickerButton`, копилка `results/storybook-results.md`.
 
 ## [2026-11-09] Taxmon.Front — TM-8093 замечания ревью: сброс кеша и состояния
 
@@ -50,7 +73,6 @@ Append-only журнал рабочих сессий, новые сверху.
 
 **Следующие шаги:**
 1. Storybook: story для `SidePagePickerButton`, копилка `results/storybook-results.md`.
-2. Запись TM-8093 в `react-base-results.md` дополнить итогами этих кругов ревью (сброс кеша по связям, `finally` в списках, замена выбора).
 
 ## [2026-11-06] Taxmon.Front — TM-8093 Svk на TanStack, перевод страниц
 
