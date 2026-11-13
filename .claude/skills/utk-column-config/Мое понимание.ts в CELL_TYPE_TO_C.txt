@@ -1,0 +1,87 @@
+В createHeaderConfig.ts в CELL_TYPE_TO_CONFIG 
+    TableColumnTypeModel = columnType из meta бекенда
+        пример 1
+            [TableColumnTypeModel.String] = "columnType": "String"
+    по TableColumnTypeModel определяется фильтр
+        пример 1
+            [TableColumnTypeModel.String]: { filter: FilterType.SimpleWord }
+
+        пример 2
+            [TableColumnTypeModel.SvkControlProcedureResultStatuses] = "columnType": "SvkControlProcedureResultStatuses"
+            [TableColumnTypeModel.SvkControlProcedureResultStatuses]: { filter: FilterType.PossibleValues }
+
+В Dropdown.tsx в filterMap
+    по FilterType определяется компонент для фильтра
+        пример 1
+            [FilterType.SimpleWord]: SimpleWordFilter,
+        в итоге для "columnType": "String" (с бека) будет отрисован SimpleWordFilter
+        
+        
+        пример 2
+            [FilterType.PossibleValues]: PossibleValues,
+        в итоге для "columnType": "SvkControlProcedureResultStatuses" (с бека) будет отрисован PossibleValues
+
+filterFormatter возвращает готовую разметку, и фильтр вставляет её как есть — вместо alias
+    если компонент для фильтра принимает filterFormatter в пропсах (по факту сейчас это только PossibleValues), 
+    то filterFormatter форматирует value и передает его в компонент фильтра
+        пример 2
+            с бека:
+                "columnId": "Results",
+                "columnType": "SvkControlProcedureResultStatuses",
+            в createHeaderConfig.ts
+                [TableColumnTypeModel.SvkControlProcedureResultStatuses]: {
+                    filter: FilterType.PossibleValues,
+                    Component: ResultExecutionStatuses,
+                },
+            на фронте в таблице в extendColumnTypeToConfig
+                Results: {
+                        filterFormatter: (value: string) => <SvkControlProceduresTableResults status={value} />,
+                    },
+            в PossibleValues
+                {filterFormatter ? filterFormatter(value) : alias}
+    
+    в filterFormatter это колбек функция
+         Results: {
+                    filterFormatter: (value: string) => <SvkControlProceduresTableResults status={value} />,
+                },
+        которая берет value в PossibleValues.tsx тут
+            {filterFormatter ? filterFormatter(value) : alias}
+            а тут value это маппинг possibleValues.map(({ value, alias }
+            в possibleValues приходит с бекенда их header 
+                прмиер
+                    "possibleValues": [
+                            {
+                                "alias": "Ошибок не выявлено",
+                                "value": "Success"
+                            },
+                            {
+                                "alias": "Выявлены ошибки",
+                                "value": "ErrorsDetected"
+                            },
+                            {
+                                "alias": "Нет объектов контроля",
+                                "value": "NotControlObjects"
+                            },
+                            {
+                                "alias": "Результаты не заполнены",
+                                "value": "NotFilled"
+                            }
+                        ]
+
+Блок сортировки рисует сам компонент фильтра, внутри своей разметки
+поэтому вместе с фильтрацией может задаваться сортировка.
+    если нет filter — нет и сортировки в шапке, даже если бекенд прислал sortable: true
+В Sorting.tsx есть сортировка по умолчанию
+    sortTitle = {
+            sortUpTitle: "По возрастанию",
+            sortDownTitle: "По убыванию",
+            sortDefaultTitle: "По умолчанию",
+        }
+    но sortTitle можно переопределить через createSortTitle
+    keyValue = columnId из meta
+        когда keyValue не совпал ни с одним исключением внутри функции createSortTitle, то sortTitle =
+            const title = {
+                    sortUpTitle: "А → Я",
+                    sortDownTitle: "Я → А",
+                    sortDefaultTitle: "По умолчанию",
+                };

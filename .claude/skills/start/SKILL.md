@@ -1,5 +1,6 @@
 ---
 name: start
+model: haiku
 description: Старт рабочей сессии. Загружает контекст из памяти (focus + верх sessions-history), делает health-checks, спрашивает цель. Триггеры — /start, "новая сессия", "начнём", "поехали".
 ---
 

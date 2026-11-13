@@ -1,5 +1,6 @@
 ---
 name: task-result
+model: sonnet
 description: |
   Записать/обновить результат выполненной задачи в нужную копилку: perf-задачи (рендеринг/производительность,
   полугодовая цель) → E:\Work\ai-front\memory\results\react-perf-results.md; задачи по УТК — универсальному
