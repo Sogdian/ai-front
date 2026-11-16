@@ -11,6 +11,27 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-11-16] Taxmon.Front — TM-7585 PossibleValuesNumeric, TM-8374 вкладки периода СВК
+
+**Сделано:**
+- **/start**, затем `/merge-check` слияния master в `tm-7585-svk-reference-filters`: конфликт в `Disclosure.Common/QueryFilterFactory.cs` разрешён верно (взяты методы ветки с `Trim`/`TField` плюс комментарий master), потерь нет. `dotnet build` не запускал, два других конфликтных файла не проверял.
+- TM-8351, второй круг ревью: ревьюер просит не привязывать общий хелпер к ключам колонок СВК, а добавить `FilterType.PossibleValuesNumeric`. Это не копия компонента: в `filterMap` (`Dropdown.tsx:34`) значение указывает на тот же `PossibleValues`, как `Date`/`DateUtc`/`DateMsk` на `DateFilter`. Внутри `possibleValuesNumeric = filterType === FilterType.PossibleValuesNumeric`, `sortTitle={!possibleValuesNumeric ? sortTitle : undefined}` (`PossibleValues.tsx:29, 78`). `NUMERIC_SORT_KEYS` из `createSortTitle` убран, файл совпадает с master. Четыре счётчика СВК переведены на `filter: FilterType.PossibleValuesNumeric`.
+- Три круга `/check` по правкам оператора. Одно моё замечание было неверным: `import type` от автофикса eslint (`consistent-type-imports`, `.eslintrc.json:24`) назвал лишней правкой. Оператор поправил, проверил по master, замечание снято, память `feedback-type-import-autofix-not-a-finding` записана.
+- Разобрали `sortTitle={possibleValuesNumeric && sortTitle}`: так нельзя, `&&` отдаёт `false`, а не `undefined`, TS2322 и значение по умолчанию параметра не сработает. Разбор записан в `js-ts-gaps-results.md`, запись TM-8351 обновлена в `utk-results.md`.
+- Скилл `/utk-column-config` и обе презентации обновлены под `PossibleValuesNumeric` (в «Подписи сортировки: TM-7585» новый слайд `round2`, 19 слайдов; в «Колонка УТК: пять ключей» правки слайдов `filter`, `cheat`, `filterformatter`). Слайды визуально не смотрел.
+- Разбор по скриншотам TanStack Devtools: что значит Stale (таблицы УТК с `staleTime: 0, gcTime: 0` в `useInfiniteTableQuery.tsx:91`, общая настройка 3 минуты в `queryClient.ts:19`); почему запрос с `null` в ключе и пометкой Disabled (запрос подвала, `getTableFooter` не передан, `enabled: !!getTableFooter` в `useUniversalWrapperTableData.tsx:131–136`).
+- TM-8374, ветка `tm-8374-fix-svk-bugs`: четыре круга `/check`. После создания и удаления сделки, риска, КП и результата выполнения вкладки периода обновляются сбросом кеша `[svkQueryKeys.getSvkPeriodPageTabs]`, ключ перенесён в `Modules/Svk/Data/queryKeys.ts`. Принятые замечания: два импорта одного пакета, порядок сброса и `history.push` в `CreateRisk`, ручной `getSvkPeriodPageTabs` + `setSvkPeriodPageTabs` в `CreateResultExecutionSidePage`, лишнее чтение стора. Замечание про `organizationId` из `useParams` в `useSvkPeriodPage` и импорт из `react-router-dom` оператор не менял. `check-ts` без ошибок. Запись TM-8374 добавлена в `react-base-results.md`.
+
+**Решения:**
+- `PossibleValuesNumeric` задаётся только вручную на странице, заготовка по типу `ConstantValues` по-прежнему ставит `PossibleValues`.
+- Для вкладок периода единственный источник данных — кеш запроса, запись в стор мимо кеша не делать.
+
+**Следующие шаги:**
+1. TM-8351: проверки в браузере (подписи «По возрастанию» у четырёх счётчиков, «А → Я» у остальных колонок с галочками), ответить ревьюеру, что замечание исправлено.
+2. TM-8374: проверить в браузере, что счётчики вкладок периода обновляются после создания и удаления.
+3. Перескачать оба `.pptx` из презентаций, они устарели после правок этой сессии.
+4. Ответ бекендера про `NotFilled` и слияние `tm-8028` → `tm-7585` из записей 13 ноября остаются в силе.
+
 ## [2026-11-13] Taxmon.Front — TM-8351 замечание по sortTitle, слияние веток
 
 **Сделано:**

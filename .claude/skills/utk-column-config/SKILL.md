@@ -25,8 +25,9 @@ description: |
 >   **Номера страниц в подвалах слайдов вписаны руками:** вставляешь слайд в середину — сдвигай номера у всех
 >   следующих.
 > - [Подписи сортировки в УТК: TM-7585](https://claude.ai/artifact/NVFwWL7hj2yHpV52274JDe) — только раздел 9
->   (18 слайдов, 2026-11-13). Соответствие: §9 → `chain`, `keyvalue`, `sorting`, `default-param`, `two-defaults`,
->   `typemap`; разбор замечания ревьюера — `verdict`, `why-default`, `duplicate`, `year`, `options`, `answer`.
+>   (19 слайдов, 2026-11-13, второй круг ревью добавлен 2026-11-16). Соответствие: §9 → `chain`, `keyvalue`,
+>   `sorting`, `default-param`, `two-defaults`, `typemap`; разбор замечания ревьюера — `verdict`, `why-default`,
+>   `duplicate`, `year`, `options`, `answer`; подраздел «`PossibleValuesNumeric`» → `round2`.
 >
 > **Правило:** меняешь содержание скилла (ключи, таблицы, правила для дат, ловушки, шпаргалку, подписи сортировки,
 > адреса в коде) — в той же сессии обнови и затронутые слайды нужной презентации. Обновлять через инструмент
@@ -116,7 +117,8 @@ description: |
   | `Date` | календарь «с–по», кнопки «Сегодня/Неделя…», сортировка | `DateTime`, `DateOnly` |
   | `DateUtc` | то же окно дат | `DateTimeInUtc` |
   | `DateMsk` | то же окно дат, но «Сегодня» и границы суток — по Москве | — (только вручную на странице) |
-  | `PossibleValues` | галочки из `possibleValues` с бека + сортировка | `ConstantValues` |
+  | `PossibleValues` | галочки из `possibleValues` с бека + сортировка «А → Я» | `ConstantValues` |
+  | `PossibleValuesNumeric` | то же окно (тот же компонент `PossibleValues`), подписи сортировки «По возрастанию / По убыванию» | — (только вручную на странице; ветка TM-7585, на master пока нет) |
   | `Word`, `Number`, `FactorAnalysisCommentRequiredFilter` | особые | — |
 
 - **Окно в шапке появится, только если одновременно:** у колонки есть `filter` (из заготовки или со страницы)
@@ -143,7 +145,7 @@ description: |
   ]
   ```
 
-- **Где работает:** только в окне `PossibleValues` — `PossibleValues.tsx:66`,
+- **Где работает:** только в окне `PossibleValues` (и `PossibleValuesNumeric` — тот же компонент) — `PossibleValues.tsx:70`,
   `{filterFormatter ? filterFormatter(value) : alias}`. Остальные фильтры получают его в пропсах и игнорируют.
   То есть из девяти фильтров его читает один.
 - **Где НЕ работает:** в ячейке таблицы. Ячейку рисуют `formatter` и `Component`; `filterFormatter` — только окно
@@ -182,7 +184,8 @@ description: |
 | Иконку, цвет, плашку в ячейке | `Component` (+ `formatter` для подсказки) | — |
 | Покрасить готовый текст | `Component`, читающий `children` | — |
 | Другие подписи вариантов в окне галочек | `filterFormatter` | — |
-| Поменять подписи пунктов сортировки | ничего на странице — такого ключа нет, правится `createSortTitle` (раздел 9) | `filter` |
+| Числовые подписи сортировки («По возрастанию») у колонки с галочками | `filter: FilterType.PossibleValuesNumeric` (раздел 9) | правку `createSortTitle` |
+| Поменять подписи сортировки иначе (другие строки, один пункт) | ничего на странице — ключа нет, правится `createSortTitle` (раздел 9) | — |
 | Даты: «Сегодня» и границы суток по Москве | `filter: FilterType.DateMsk` | `columnType` |
 | Включить фильтр у колонки | ничего — это бек (`filterable: true` + поддержка в запросе) | `filter` |
 | Включить сортировку | ничего — это бек (`sortable: true`) | — |
@@ -273,9 +276,10 @@ description: |
 | `formatter` → текст и подсказка | `UniversalTableData/Table/Body/TableCell/TableCell.tsx:69, 73` |
 | Пустой текст → прочерк (раньше `Component`) | `TableCell.tsx:107` (проверка), `:156` (`Component`) |
 | Когда в шапке есть окно (`hasFilter`) | `UniversalTableData/Table/Header/HeaderCell/HeaderCell.tsx:85–86` |
-| `filter` → компонент окна (`filterMap`) | `UniversalTableData/Table/Header/HeaderCell/Dropdown.tsx:23–34` |
+| `filter` → компонент окна (`filterMap`); один компонент может стоять за несколькими значениями | `UniversalTableData/Table/Header/HeaderCell/Dropdown.tsx:23–35` |
+| Значение `filter` уходит в окно пропом `filterType` | `Dropdown.tsx:140`, окно «Все фильтры» — `AllFilters/AllFiltersColumnDropdown.tsx:80` |
 | Список значений `FilterType` | `UniversalTableData/Types/filterTypes.ts:11` |
-| Галочки + `filterFormatter` + сортировка | `UniversalTableData/Filter/PossibleValues/PossibleValues.tsx:63–70` |
+| Галочки + `filterFormatter` + сортировка | `UniversalTableData/Filter/PossibleValues/PossibleValues.tsx`: выбор подписей по `filterType` — `:29`, `filterFormatter` — `:70`, `Sorting` — `:75–79` (ветка TM-7585) |
 | Блок сортировки и его подписи по умолчанию | `UniversalTableData/Filter/BaseFilter/Sorting.tsx:27–32`, пункты — `:55`, `:61` |
 | Базовый объект подписей и исключения по колонкам | `UniversalTableData/Utils/createSortTitle.ts` |
 | `columnId` → `keyValue` в фильтре | `createHeaderConfig.ts:201` → `TableHeaderRow.tsx:42` → `HeaderCell.tsx:193` → `Dropdown.tsx:145` |
@@ -306,7 +310,8 @@ description: |
 | Фильтр | Передаёт `sortTitle`? | Что видит пользователь |
 |---|---|---|
 | `SimpleWordFilter` (`:162`) | всегда, из `createSortTitle` | «А → Я», кроме колонок-исключений |
-| `PossibleValues` (`:70`) | всегда, из `createSortTitle` | то же |
+| `PossibleValues` при `filter: PossibleValues` (`:78`) | да, из `createSortTitle` | то же |
+| `PossibleValues` при `filter: PossibleValuesNumeric` (`:78`) | нет — передаёт `undefined` | «По возрастанию» из `Sorting.tsx` |
 | `AmountFilter` (`:167`), `NumberFilter` (`:96`), `SimpleFilter` (`:36`) | нет | «По возрастанию» из `Sorting.tsx` |
 | `DateFilter` (`:183–188`) | **пытается, но мимо** — см. ловушку ниже | «По возрастанию» из `Sorting.tsx` |
 
@@ -333,19 +338,41 @@ Dropdown.tsx:145            keyValue={keyValue}   → в сам фильтр
 | Колонка (`columnId`) | Тип с бека | Что подставляется | Зачем |
 |---|---|---|---|
 | `SpvDocCodePlusName` | `String` | «Сначала пустые», вторая подпись — пустая строка | нужен один пункт вместо двух |
-| `Year` «Год» | `String` | «По возрастанию» / «По убыванию» | в колонке годы, буквенные подписи неверны |
-| `RisksCount`, `ControlProceduresCount`, `ContractsCount` | `ConstantValues` | то же | в ячейке число, а фильтр — «есть / нет» |
+| `Year` «Год» | `String` (окно `SimpleWord`) | «По возрастанию» / «По убыванию» | в колонке годы, буквенные подписи неверны |
 
 **Пустая подпись скрывает пункт меню** (`Sorting.tsx:55`, `:61`). Так у `SpvDocCodePlusName` остаётся один пункт.
 
-**Почему исключения нужны и их нельзя заменить «не передавать подписи»:** через `PossibleValues` идут и
-колонки-счётчики (нужны числовые подписи), и текстовые перечисления — `TaxDescription` «Налог, сбор или
-страховой взнос», `CreatedByUserName` «Инспектор» (нужны буквенные). Перестанешь передавать подписи — вторые
-потеряют «А → Я». Поэтому решение принимается по колонке.
+### Числовые подписи у колонки с галочками: `PossibleValuesNumeric`
 
-**Чего нет:** ключа для подписей сортировки в настройках колонки (`IHeaderCell`) не существует. Задать их на
-странице нельзя, только правкой `createSortTitle`. Отсюда известный недостаток: имена колонок конкретных страниц
-лежат внутри общего компонента, и новая колонка-счётчик молча получит «А → Я».
+Через `PossibleValues` идут и колонки-счётчики (`RisksCount`, `ControlProceduresCount`, `ContractsCount` в СВК:
+в ячейке число, фильтр «есть / нет», нужны «По возрастанию»), и текстовые перечисления — `TaxDescription` «Налог,
+сбор или страховой взнос», `CreatedByUserName` «Инспектор» (нужны «А → Я»). Значит, решение должно приниматься по
+колонке, а не для всего фильтра.
+
+Раньше (до 2026-11-16) это делал список имён колонок СВК внутри `createSortTitle`. Ревьюер попросил не привязывать
+общую функцию к колонкам страниц, и в ветке TM-7585 сделано так:
+
+```
+filterTypes.ts:22   PossibleValuesNumeric = "PossibleValuesNumeric"
+Dropdown.tsx:34     [FilterType.PossibleValuesNumeric]: PossibleValues   ← тот же компонент, не копия
+PossibleValues.tsx:29   const possibleValuesNumeric = filterType === FilterType.PossibleValuesNumeric;
+PossibleValues.tsx:78   sortTitle={!possibleValuesNumeric ? sortTitle : undefined}
+страница:           extendColumnTypeToConfig: { RisksCount: { filter: FilterType.PossibleValuesNumeric } }
+```
+
+- **Приём «несколько значений `filter` → один компонент»** уже был: `Date`, `DateUtc`, `DateMsk` открывают один
+  `DateFilter`, а он смотрит на проп `filterType` (`DateFilter.tsx:41`). Значение `filter` колонки приходит в окно
+  пропом `filterType` и в шапке (`Dropdown.tsx:140`), и в окне «Все фильтры» (`AllFiltersColumnDropdown.tsx:80`).
+- **Почему `undefined`, а не `false`:** запасные подписи `Sorting` подставляются только при `undefined`.
+  `cond && sortTitle` при ложном `cond` даёт `false` — TS2322 и пропавшие пункты меню (проверено запуском).
+- **Заготовка по типу** `ConstantValues` осталась `PossibleValues`. Новая колонка-счётчик по-прежнему получит
+  «А → Я», пока страница не укажет `PossibleValuesNumeric`, — но теперь это видно в настройке таблицы, а не
+  спрятано в общей функции.
+- Колонки СВК, где стоит `PossibleValuesNumeric`: `SvkContractsTable` и `SvkControlProceduresTable` — `RisksCount`;
+  `SvkRisksTable` — `ControlProceduresCount`, `ContractsCount`.
+
+**Чего нет:** ключа с самими строками подписей в настройках колонки (`IHeaderCell`). Выбрать «буквенные или
+числовые» у колонки с галочками можно через `filter`; любые другие строки — только правкой `createSortTitle`.
 
 ### Ловушка: подписи `DateFilter` до меню не доходят
 
