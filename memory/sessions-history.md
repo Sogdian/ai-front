@@ -11,6 +11,25 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-11-17] Taxmon.Front — TM-8374 карточка КП, TM-8101 поиск прямых запросов
+
+**Сделано:**
+- **/start**, затем пять кругов `/check` и `/review` ветки `tm-8374-fix-svk-bugs`. Принятые замечания: из стора убрана ссылка на таблицу результатов (`resultExecutionTable` и `setResultExecutionTable`, проп `setTable` у двух таблиц); удаление результата в `ViewResultExecutionSidePage` идёт через `invalidateSvkPeriodTablesCache` (замена только на `PeriodPageTabs` оставляла таблицу без обновления); дубль сброса убран; во всех модалках удаления и в `Create*` порядок «сброс кеша, потом переход»; лишний `if (controlProcedureReference && disclosureRequest)` снят вместе с неиспользуемыми `disclosureRequest` и `useUrlDisclosure` (коммит `ab07da9548`). Дубль `SvkPeriodPage/Data/queryKeys.ts` удалён, ключ `getSvkPeriodPageTabs` лежит в `Modules/Svk/Data/queryKeys.ts`.
+- Запись TM-8374 в `react-base-results.md` обновлена (Блок 1: новые пункты и честная пометка про карточку КП; Блок 2: эпизоды 17 ноября, коммиты, открытый вопрос).
+- **Не решено:** в карточке КП на вкладке «Результаты выполнения» после создания и удаления результата не обновляются число в табе и список. По коду нужные ключи сбрасываются: счётчик `get-svk-control-procedure-card-page-tabs` через `RiskControlProceduresLink`, таблица `…ForConcreteProcedureTableBody` через `invalidateSvkPeriodTablesCache`; второго `QueryClient` и особого слоя кеша нет. Остаются две гипотезы: запросы после действия не уходят (искать на фронте) либо уходят и возвращают старые данные (бекенд и внешний сервис, контроллеры `SvkControlProcedureCard*` — прокси, логики счётчиков в них не видно). Нужен факт из вкладки Network. Неизвестно, проверял ли оператор до или после снятия `if`.
+- Мой промах: условие `if` предлагал убрать как «более правильное», не сказав сразу, что симптом внутри карточки КП оно не лечит (там условие истинно); сказал в следующем ответе.
+- **TM-8101** (ветка `tm-8101-sc-12-13-go-tan-stack`): найдены места без TanStack в `Modules/FnsInteraction/Pages/DocRequests12`, `DocRequests12Section`, `ExplanationRequest12`. Шесть файлов с прямыми `client.*`: `DocResponseRequest12Footer` (`getDocumentContent`, прямой `fetch`, `upload`, `generateDemandReplyResponseFile`, `createDemandReplyResponse`), `DocAcceptRequest12Footer`, `useRequestResponse12SidePage` (`getDocumentContent` в `getAttachmentFile`, два `upload`), `useRequestExtension12DateSidePage`, `ResponseRequiredButton`, `AcceptRequestButton`. В `DocRequests12Section` всё уже на `useQuery`. Заглушка `testGetProcessingResultErrorsRequest` нигде не вызывается. Родительские страницы, откуда приходят шапка и ошибки обработки, не смотрел. Код не менял.
+
+**Решения:**
+- Единый источник для вкладок периода — кеш запроса; сброс всегда до перехода по адресу.
+- Для TM-8101 переводить на TanStack предстоит цепочки «сформировать файл, загрузить, отправить» (шесть файлов выше); решение, как именно, не принято.
+
+**Следующие шаги:**
+1. TM-8374: открыть вкладку Network в карточке КП, создать и удалить результат, посмотреть, уходят ли запросы `get-page-tabs` карточки КП и `control-procedure/get-table-body` и что в ответе. От этого зависит, где искать причину.
+2. TM-8101: решить, как переводить цепочки из шести файлов (мутации и отдельное чтение файлов), после этого записать задачу в копилку.
+3. TM-8351: проверки в браузере (подписи сортировки у счётчиков СВК), ответ ревьюеру.
+4. Перескачать два `.pptx` в `.claude/skills/utk-column-config/` (устарели после правок 16 ноября); ответ бекендера про `NotFilled`; порядок слияния `tm-8028` → `tm-7585`; TM-7378 (ширина линии подвала).
+
 ## [2026-11-16] Taxmon.Front — TM-7585 PossibleValuesNumeric, TM-8374 вкладки периода СВК
 
 **Сделано:**

@@ -123,6 +123,7 @@ E:\Work\ai-front\
 - `/utk-column-config` — как настраивается колонка УТК: `formatter` / `Component` / `filter` / `columnType`, колонки с датами (`DateOnly`, `DateTimeInUtc`, `DateMsk`), подсказка и фильтр по МСК
 - `/isolated-table-store` — таблица под `IsolatedTableStoreProvider` ведёт себя странно: часть компонентов читает глобальный стор вместо контекстного
 - `/currency-input-copecks` — денежное поле: хранение в копейках, показ в рублях через `CurrencyInput`
+- `/tanstack-query` — запросы через TanStack Query: общие настройки, ключи, хук страницы, мутации, сброс кеша, `meta` для ошибок, таблицы УТК, панель разработчика
 
 > Проектные скиллы (сборка/тесты/деплой Taxmon.Front) добавляй по мере появления через `/claudeception`.
 
