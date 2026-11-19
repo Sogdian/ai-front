@@ -83,7 +83,7 @@ queryKey: [svkQueryKeys.getSvkPeriodPageTabs, organizationId, year, quarter],
 
 ## 4. Хук страницы: `useQuery`
 
-Конвенция команды (память `styleguide-tanstack-hooks`):
+Конвенция команды (полностью — в скилле `/styleguide`, файл `tanstack-hooks.md`):
 
 - **все сетевые запросы — через TanStack Query.** Прямой `await client.xxx(...)` в компоненте или обработчике — нарушение;
 - **один хук на страницу**, в нём все её запросы (`useContractDetailsPage`, `useOilGasFlow17Card`);
