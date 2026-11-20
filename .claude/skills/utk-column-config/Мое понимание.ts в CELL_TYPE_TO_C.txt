@@ -21,7 +21,8 @@
             [FilterType.PossibleValues]: PossibleValues,
         в итоге для "columnType": "SvkControlProcedureResultStatuses" (с бека) будет отрисован PossibleValues
 
-filterFormatter возвращает готовую разметку, и фильтр вставляет её как есть — вместо alias
+filterFormatter возвращает готовую разметку для фильтра
+    и фильтр вставляет её как есть — вместо alias
     если компонент для фильтра принимает filterFormatter в пропсах (по факту сейчас это только PossibleValues), 
     то filterFormatter форматирует value и передает его в компонент фильтра
         пример 2
