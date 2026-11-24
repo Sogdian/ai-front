@@ -131,6 +131,7 @@ E:\Work\ai-front\
 - `/isolated-table-store` — таблица под `IsolatedTableStoreProvider` ведёт себя странно: часть компонентов читает глобальный стор вместо контекстного
 - `/currency-input-copecks` — денежное поле: хранение в копейках, показ в рублях через `CurrencyInput`
 - `/tanstack-query` — запросы через TanStack Query: общие настройки, ключи, хук страницы, мутации, сброс кеша, `meta` для ошибок, таблицы УТК, панель разработчика
+- `/e2e-seed-inspector-visit` — e2e-тест (`Taxmon.FunctionalTests`) про активность инспектора без данных на стенде: посещение лежит в ClickHouse `taxmonLogs.otel_logs`; вставка в `beforeEach`, удаление в `afterEach` по `UserFio` + `OrgId`
 
 > Проектные скиллы (сборка/тесты/деплой Taxmon.Front) добавляй по мере появления через `/claudeception`.
 
