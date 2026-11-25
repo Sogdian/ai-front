@@ -11,6 +11,22 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-11-25] Taxmon — сертификат для локального API, ревью TM-8137
+
+**Сделано:**
+- **/start**, затем запуск API-сервиса локально: страница отдавала 500 `Failed to proxy the request to https://localhost:3000/...`. В режиме разработки API сам страниц не отдаёт, а пересылает запросы на сервер фронта (`Startup.cs:274`, константа `UseDevelopmentExternalSpaProxy = true`, порт 3000 в `FrontAppConstant` и `webpack.config.js:164`). Три причины подряд: (1) не запущен `npm start`; (2) просрочен сертификат `E:\Work\NM\taxmon\.secrets\aspnetapp.pfx` (действовал до 2026-11-25 10:29, его читает webpack, `webpack.config.js:159`, пароль `aspnetapp`); (3) после выгрузки нового (`dotnet dev-certs https -ep ... -p aspnetapp`) он не был доверенным (`dotnet dev-certs https --check --trust` → «none of them is trusted»). Помогло `dotnet dev-certs https --trust` с подтверждением окна Windows. Скрипт `E:\Work\NM\taxmon\.scripts\generate.localhost.cert.cmd` делает всё сразу: `--clean`, выгрузка в `.secrets`, `--trust`; лежит в `.scripts`, не в `.secrets`.
+- **TM-8137** (ветка `tm-8137-general-components`): разбор незакоммиченной правки `TableStatusColumn.tsx`. Иконка не рисовалась: `const icon = () => getSubmitInformationStatusData(statusId)` — функция, которую никто не вызывает, а результат функции — объект `{ text, icon }` (`statusData.tsx:16-19`), не иконка; `<span className={styles.icon}>` стал рисоваться всегда (раньше только при наличии иконки). Разбор в режиме наставника, готовую конструкцию не называл; в ветке файл потом стал `StatusColumn.tsx` с `statusDataItem?.icon`.
+- **/review ветки TM-8137** (10 коммитов, 58 файлов, дерево чистое): `check-ts` чисто; остатков удалённых имён нет; все вызовы старого `StatusColumn` переведены на `StatusColumnBoolean`. Замечания: (1) `StatusColumn.tsx:17` — `<span className={styles.icon}>` рисуется и без иконки, отступ `padding-right` остаётся; (2) `InformationStructure11StatusColumn.tsx:10` — в комментарии лишние `:` и `/`; (3) вопрос: `CardHeaderStatus.module.less:4` `margin-top` -12px → -16px сдвигает ещё пять карточек (OilGasFlow17, OperatingReport31, OrganizationSolvency33, StateSupport23, MacroeconomicFactors22), а `InvestmentProject24` теряет прежнее оформление (`display: flex; align-items: center`, `Text use="body-s"`). В браузере не смотрел.
+
+**Решения:**
+- Сертификат для локального фронта webpack берёт из файла `.secrets/aspnetapp.pfx`, а не из хранилища Windows; после выпуска нового файл и доверие — два отдельных шага.
+- `createdAt: any` в `InvestmentProjectReportModel` — поэтому `cardInfo?.createdAt` проходит `tsc` в `submittedDate: string`; `localDateFromUtcRelative` на пустом значении возвращает `""`, падения нет.
+
+**Следующие шаги:**
+1. TM-8137: ответить по трём пунктам ревью; решить, намеренно ли `-16px` в `CardHeaderStatus`, и посмотреть шапку `InvestmentProject24` в браузере; запись по задаче в копилку через `/task-result` (не делали).
+2. Сертификат (срок до 2027-11-25): оформить ранбук скиллом через `/claudeception` (симптом `Failed to proxy the request ... SSL connection could not be established`); я предлагал, ответа не было.
+3. Остаётся из записи 2026-11-25 выше: TM-8101 (проверки в браузере после слияния 7631, ответ ревьюеру, ветка не запушена), TM-8227 (ответ по третьему замечанию, прогон в GitLab, коммита правок нет), TM-5762 (MR, ответ ревьюеру, права на `DELETE` в ClickHouse), TM-8374; удалить `backup/tm-6222-before-merge-master`; запись по TM-6222 в копилку.
+
 ## [2026-11-25] Taxmon — дубли FnsInteraction после TM-6222, слияние TM-7631 в TM-8101, правки TM-8227
 
 **Сделано:**
