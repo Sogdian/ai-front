@@ -11,6 +11,24 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-11-25] Taxmon — дубли FnsInteraction после TM-6222, слияние TM-7631 в TM-8101, правки TM-8227
+
+**Сделано:**
+- **/start**, затем поиск в записях задачи, где переименовывали страницы в FnsInteraction: это **TM-6222** (слияние master в `tm-6222-rename-nalog-sc`, запись в `sessions-history-old/sessions-history-2026-Q3.md`; подвох с воскресшей папкой `AisDocRequests`, резервная ветка `backup/tm-6222-before-merge-master`).
+- **Таблица дублей компонентов FnsInteraction**: оператор делал её до TM-6222, после переименований не мог сопоставить имена. Пересобрана с актуальными названиями (карта переименований по `git diff -M50%`, проверка дерева, поиск удалений после TM-6222). По просьбе оставлено только актуальное (уже убранные дубли из фаз TM-8076/8130/8134 вычеркнуты); `Nalog3Unavailable` в общую папку не выносить (в `InquiriesPage.tsx` его нет, только FnsInteraction); в колонке «Где лежит» полные пути, колонка «Дублируется» не менялась.
+- **TM-8101** (ветка `tm-8101-sc-12-13-go-tan-stack`): влита `tm-7631-temporary-files`, конфликты разрешены и закоммичены. Суть 7631: `client.upload` (результат `DriveDocument` с `filename`/`drivePath`) заменён на `client.uploadTemporaryFile` (результат `TemporaryFileModel { name, contentPath }`). Перенесено в хуки 8101 (`useDocAcceptRequest12Footer`, `useDocResponseRequest12Footer`, `useRequestExtension12DateSidePage`, `useRequestResponse12SidePage`) и в кнопки `ExplanationRequest12` (`AcceptRequestButton`, `ResponseRequiredButton`); контейнеры подвалов взяты со стороны 8101. Смысловое отличие: для нового файла в ответе на требование содержимое берётся из `file.originalFile` (временный файл по id не получить), без него — ошибка «Не удалось получить содержимое приложенного файла». Проверку `requestId` из 7631 не переносил: мутация 8101 сама отклоняет запрос без него. Убран неиспользуемый `queryClient`. check-ts первым прогоном дал 8 ошибок в `CreateInquiry`/`ReportingPackages` (устаревший клиент `Domain/**`), после перегенерации чисто; eslint, prettier чисто.
+- **TM-8227** (ветка `tm-8227-dpi-control-pw-tests`): три замечания ревью в `CustomDocumentsImageDpi.spec.ts`: `test.skip` по флагу вынесен в `beforeEach`; `documentName` вынесен за цикл; ответы загрузки и задачи ждутся через `Promise.all([uploadResponsePromise, taskResponsePromise])`. prettier, tsc, `--list` (3 теста) чисто; eslint — одно ожидаемое предупреждение `playwright/no-skipped-test`; тесты не запускал.
+
+**Решения:**
+- Третье замечание по TM-8227 понято как «дождаться оба ответа разом»; альтернатива — `Promise.all([waitForFinishedDocumentTask(page), кнопка.click()])`, если ревьюер имел в виду её.
+- После смены веток при ошибках tsc в чужих файлах сначала перегенерировать клиент `Domain/**` (скилл `/stale-domain-client`).
+- Файлы репозитория с CRLF: скриптами записывать с CRLF (два хука 8101 были записаны с LF и исправлены).
+
+**Следующие шаги:**
+1. TM-8101: проверить в браузере отправку ответа на требование с новым файлом и подписью, принятие требования, запрос продления срока (после слияния 7631 не проверено); ветка опережает origin, не запушена; ответ ревьюеру.
+2. TM-8227: ответить ревьюеру по третьему замечанию (какой смысл выбран); прогон в GitLab. Коммита правок пока нет.
+3. Остаётся: TM-5762 (MR, ответ ревьюеру, права на `DELETE` в ClickHouse), TM-8374; удалить `backup/tm-6222-before-merge-master`; запись по TM-6222 в копилку через `/task-result` (предлагал, ответа не было).
+
 ## [2026-11-24] Taxmon — TM-8227 тесты dpi, TM-8247 закрыта
 
 **Сделано:**
