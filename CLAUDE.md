@@ -87,6 +87,7 @@ E:\Work\ai-front\
 - **Код:** `E:\Work\NM\taxmon\Taxmon.Front` (командный git-репозиторий). Фронтенд — в `ClientApp/`, там же вся повседневная работа.
 - **Что это:** приложение на ASP.NET Core, отдающее одностраничное приложение из `ClientApp/`.
 - **Стек фронтенда:** React 18.3, TypeScript 5.9 (`strict: true`), zustand 4.5 (состояние), TanStack Query 5 (запросы), `@skbkontur/react-ui` 6.1 (компоненты), webpack 5 (сборка), jest (тесты), storybook (витрина), less-модули, eslint + prettier.
+- **E2E-тесты `Taxmon.FunctionalTests` (Playwright) не запускать** — ни сами тесты, ни отладочные скрипты против стенда. Запускает оператор: запуски идут в общую тестовую среду и создают там записи (2026-11-19, TM-5762). После написания теста проверять только `npx prettier --check`, `npx eslint`, `npx tsc --noEmit -p .` в `Taxmon.FunctionalTests`; фактуру со страницы брать из кода фронта.
 - **Команды** (из `ClientApp/`): `npm start` — локальная сборка, `npm run check-ts` — проверка типов, `npm run lint` — линтер, `npm run test-ci-env` — тесты разово, `npm run storybook` — витрина. Продакшен-сборку локально не делаем — её показывает GitLab.
 - **Полная карта проекта** — `projects/taxmon/README.md`.
 - **Конвенции команды по коду** — скилл `/styleguide` (селекторы zustand, хуки TanStack Query, `useMemo`, объявления и `memo`, импорты, запрет `!`, `useParams`, фичафлаги).

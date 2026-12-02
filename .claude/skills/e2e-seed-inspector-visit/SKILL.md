@@ -93,4 +93,4 @@ test.afterEach("Удаление тестового посещения инсп�
   `afterEach` упадёт); отдельная проверка DDL `taxmonLogs.otel_logs` не делалась (по факту `TimestampTime` заполняется сам).
 - Схема на других стендах/окружениях (`CLICKHOUSE_HOST` бывает разным) не проверялась: имя базы `taxmonLogs`
   подсказал ClickHouse в ошибке на текущем стенде.
-- Тесты запускает оператор; я проверяю только `prettier`, `eslint`, `tsc --noEmit -p .` (память `feedback-dont-run-e2e-tests`).
+- Тесты запускает оператор; я проверяю только `prettier`, `eslint`, `tsc --noEmit -p .` (правило в `CLAUDE.md`, раздел «ПРОЕКТ: Taxmon.Front»).
