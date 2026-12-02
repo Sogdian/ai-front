@@ -34,6 +34,7 @@ E:\Work\ai-front\
 │   │   ├── design-review-example-tm-4997.md # образец (TanStack Query)
 │   │   └── tm-*-design-review.md            # документы по задачам
 │   ├── audit/                # разовые исследования кода (например, аудит переиспользования)
+│   ├── self-review/          # селф-ревью за год (self-review-YYYY.md)
 │   ├── review/
 │   │   └── react-review-log.md   # журнал разборов кода
 │   └── sessions-history-old/ # архивы sessions-history по кварталам (не грузятся при /start)
@@ -99,7 +100,7 @@ E:\Work\ai-front\
 
 **Сессия и память**
 - `/start` — старт сессии (грузит focus + верх истории, спрашивает цель)
-- `/finish` — завершение (запись в sessions-history)
+- `/finish` — завершение (сам пишет результаты задач в копилки, запись в sessions-history)
 - `/docs-audit` — сверить md-файлы AI OS между собой: ссылки, перекрёстные указатели, списки, остатки
 - `/claudeception` — извлечь ранбук/находку в новый скилл
 - `/task-result` — записать результат задачи в нужную копилку (см. МОДЕЛЬ ПАМЯТИ)
