@@ -59,12 +59,16 @@ description: Завершение сессии. Сам, без вопроса, �
 
 **Ловушка кодировки — почему рецепт именно такой.** `sessions-history.md` хранится как UTF-8 с BOM и окончаниями CRLF. Windows PowerShell 5.1 читает `Get-Content` без `-Encoding` как ANSI: кириллица превращается в «Р¶СѓСЂРЅР°Р»», а `Set-Content -Encoding UTF8` записывает уже испорченный текст обратно. Так портились шапка и записи сентября (починено 2026-10-05). Кириллицу прямо в тексте PowerShell-команды тоже не писать: как её передаст инструмент, зависит от кодовой страницы. Поэтому:
 
-1. Запись пишется в файл инструментом Write (в папку scratchpad, например `finish-entry.md`) — это обычный UTF-8.
+1. Запись пишется инструментом Write во временный файл `E:\Work\ai-front\.finish-entry.md` — это обычный UTF-8.
+   Не в scratchpad и не куда-либо в AppData: оператор не хочет, чтобы AI OS писала туда (решение 2026-12-02).
+   Файл внесён в `.gitignore`, в коммит не попадёт.
 2. Скрипт целиком на ASCII, файлы читает и пишет через .NET с явной UTF-8; BOM и CRLF сохраняются.
+3. Последняя строка скрипта удаляет временный файл. Если скрипт упал раньше — удалить его вручную
+   перед коммитом.
 
 ```powershell
 $hist = 'E:\Work\ai-front\memory\sessions-history.md'
-$entryFile = '<путь к finish-entry.md в scratchpad>'
+$entryFile = 'E:\Work\ai-front\.finish-entry.md'
 $utf8Bom = New-Object System.Text.UTF8Encoding($true)
 $text = [System.IO.File]::ReadAllText($hist, $utf8Bom)
 $eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
@@ -73,6 +77,7 @@ $entry = ($entry -replace "`r?`n", $eol) + $eol + $eol
 $m = [regex]::Match($text, '(?m)^## \[')
 $idx = if ($m.Success) { $m.Index } else { $text.Length }
 [System.IO.File]::WriteAllText($hist, $text.Insert($idx, $entry), $utf8Bom)
+Remove-Item -LiteralPath $entryFile -Confirm:$false
 ```
 
 Рецепт проверен 2026-10-05 на копии файла: BOM и CRLF сохранены, прежние записи целы, прирост размера равен размеру записи. После вставки — быстрая проверка, что порчи нет:
