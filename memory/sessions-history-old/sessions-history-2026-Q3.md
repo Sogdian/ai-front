@@ -2,7 +2,7 @@
 
 > Архив журнала сессий, июль–сентябрь 2026. Новые записи сверху.
 > Выделен из `sessions-history.md` 2026-09-23, когда основной файл перешагнул 200 КБ.
-> Текущие записи — в `sessions-history.md`. Более ранние — в `sessions-history-2026-Q2.md`.
+> Более поздние — в `sessions-history-2026-Q4.md`, текущие — в `sessions-history.md`. Более ранние — в `sessions-history-2026-Q2.md`.
 
 ---
 
