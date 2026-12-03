@@ -35,6 +35,7 @@ E:\Work\ai-front\
 │   │   └── tm-*-design-review.md            # документы по задачам
 │   ├── audit/                # разовые исследования кода (например, аудит переиспользования)
 │   ├── self-review/          # селф-ревью за год (self-review-YYYY.md; шаблон компании — self-review-template.md)
+│   ├── wiki/                 # черновики страниц для вики команды (оператор переносит сам)
 │   ├── review/
 │   │   └── react-review-log.md   # журнал разборов кода
 │   └── sessions-history-old/ # архивы sessions-history по кварталам (не грузятся при /start)
