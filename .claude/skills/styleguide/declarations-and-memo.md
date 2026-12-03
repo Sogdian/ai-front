@@ -25,6 +25,13 @@ const isColumnFilterable = (column: IHeaderRenderCell): boolean => {};
 const XComponent: React.FC<IXProps> = ({ a, b }) => {};
 ```
 
+Компонент без пропсов тоже объявляется через `React.FC` — без дженерика (договорённость команды,
+Frontend Style Guide, 2026):
+
+```tsx
+const XComponent: React.FC = () => {};
+```
+
 ## `memo` — в конце файла
 
 Сперва сам компонент, последней строкой `export const X = memo(XComponent);`.
