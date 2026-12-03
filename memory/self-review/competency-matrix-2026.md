@@ -318,7 +318,14 @@ MR
 
 #### Ревью без критических замечаний
 
--- [список MR — заполнить]
+-- [MR TM-5716](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1542) Реестр ПУД. Перемещение строки "всего" вместе со столбцом; Смещение прелоадера с центра таблицы.
+-- [MR TM-8374](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1500) СВК. В списке не сразу обновляются данные при удалении/создании карточек
+-- [MR TM-8094](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1474) Перевод запросов на TanStack в модуле Counterparty
+-- [MR TM-8076](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1456) Создать компонент кнопки, который открывает сайдпейдж
+-- [MR TM-7964](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1444) Ручные запросы. Выгрузка списка запросов в Excel
+-- [MR TM-8130](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1443) Вынести переиспользуемые компоненты в общие папки
+-- [MR TM-8244](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1441) Сценарий 12 Требования. При раскрытии или сворачивании пунктов требования - все пункты требования перерисовываются
+-- [MR TM-8028](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1430) Ручные запросы. Доработать список запросов по требованиям приказа. Доработка таблицы + фильтры. Бэк
 
 #### Применение принятых в команде технологий
 
