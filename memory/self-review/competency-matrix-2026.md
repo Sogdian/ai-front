@@ -120,13 +120,53 @@ MR
 
 #### Проведённые ревью (где оставлял замечания другим разработчикам)
 
--- [TM-7886](https://yt.skbkontur.ru/issue/TM-7886) (скрытие строк таблицы): три критичных замечания, в том числе панель массовых действий работала с общим стором таблицы мимо своего.
--- [TM-8021](https://yt.skbkontur.ru/issue/TM-8021) (выгрузка таблиц с прогрессом): четыре замечания, в том числе терялся идентификатор ошибки при неудачной выгрузке.
--- [TM-4758](https://yt.skbkontur.ru/issue/TM-4758) (автотесты Playwright): в тесте удаления проверка не выполнялась, и тест проходил всегда; настройка линтера указывала на несуществующую папку.
--- [TM-7863](https://yt.skbkontur.ru/issue/TM-7863) (туристический налог): для нового налога не была дополнена проверка соответствия файла виду налога.
--- [TM-7455](https://yt.skbkontur.ru/issue/TM-7455) (общий сайдпейдж справочника): мемоизация списка не работала из-за значения, которое пересоздавалось на каждый рендер.
--- [TM-7208](https://yt.skbkontur.ru/issue/TM-7208) (сценарий 23): неправильная иконка, скопированная из другой задачи; по итогам проектировщик сделал единые макеты.
--- Также: [TM-7714](https://yt.skbkontur.ru/issue/TM-7714), [TM-7748](https://yt.skbkontur.ru/issue/TM-7748).
+-- [MR TM-5982](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/976)
+-- [MR TM-6597](https://git.skbkontur.ru/tm/csharp-and-frontend/basic-services/taxmon.import/-/merge_requests/58)
+-- [MR TM-4443](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/994)
+-- [MR TM-6694](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1001)
+-- [MR TM-6697](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1008/)
+-- [TM-5761](https://yt.skbkontur.ru/issue/TM-5761)
+-- [MR TM-4273](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1030)
+-- [MR TM-6698](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1034)
+-- [MR TM-6831](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1041)
+-- [MR TM-6832](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1050), [тред](https://chat.skbkontur.ru/kontur/pl/dtnxzpmxu7rbjxnfgmqkkxk7ia)
+-- [MR TM-6884](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1059)
+-- [MR TM-6944](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1084), [тред](https://chat.skbkontur.ru/kontur/pl/xnwcshu3qt8g9n9nyit8717d4y)
+-- [MR TM-6902](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1057), [тред](https://chat.skbkontur.ru/kontur/pl/zbykqxqdajdh3kw1ogf6res6ory)
+-- [MR TM-6099](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1089)
+-- [MR TM-6946](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1092)
+-- [MR TM-7092](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1090/)
+-- [MR TM-7019](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1081)
+-- [MR TM-7208](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1122)
+-- [MR TM-4524](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1171)
+-- [MR TM-7048](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1182)
+-- [MR Colors2.0.](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1192)
+-- [MR TM-7455](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1231)
+-- [MR TM-7593](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1281)
+-- [MR TM-7560](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1256)
+-- [MR TM-7558](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1285)
+-- [MR TM-7410](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1291/)
+-- [MR TM-7255](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1283)
+-- [MR TM-7382](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1298)
+-- [MR TM-7748 & TM-7751](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1305)
+-- [MR TM-7863](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1329)
+-- [MR TM-7425](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1326)
+-- [MR TM-7886](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1366)
+-- [MR TM-8021](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1372)
+-- [MR TM-7949](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1386)
+-- [MR TM-8018](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1398)
+-- [MR TM-8140](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1405)
+-- [MR TM-7894](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1407)
+-- [MR TM-6683](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1391)
+-- [MR TM-8097](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1428)
+-- [MR TM-8233](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1436)
+-- [MR TM-7584](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1432)
+-- [MR TM-8039](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1395)
+-- [MR TM-5982](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1463)
+-- [MR TM-7402](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1450)
+-- [MR TM-8102](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1484)
+-- [TM-8348] Аудит зависимостей фронтенда
+-- [MR TM-8104](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1523)
 
 #### Выполненные задачи по рефакторингу
 
