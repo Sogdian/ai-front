@@ -34,7 +34,7 @@ E:\Work\ai-front\
 │   │   ├── design-review-example-tm-4997.md # образец (TanStack Query)
 │   │   └── tm-*-design-review.md            # документы по задачам
 │   ├── audit/                # разовые исследования кода (например, аудит переиспользования)
-│   ├── self-review/          # селф-ревью за год (self-review-YYYY.md; шаблон компании — self-review-template.md)
+│   ├── self-review/          # селф-ревью за год (self-review-YYYY.md, competency-matrix-YYYY.md; шаблон — self-review-template.md)
 │   ├── review/
 │   │   └── react-review-log.md   # журнал разборов кода
 │   └── sessions-history-old/ # архивы sessions-history по кварталам (не грузятся при /start)
