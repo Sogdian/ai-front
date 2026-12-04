@@ -10,6 +10,33 @@
 
 ---
 
+## [TM-8411](https://yt.skbkontur.ru/issue/TM-8411) Плановые patch/minor обновления библиотек. Фронт
+
+#### Проблема:
+Плановое обновление библиотек внутри текущих мажорных версий: часть пакетов отстала от актуальных, у ряда пакетов в списке зависимостей стояли устаревшие нижние границы версий.
+
+#### Что сделал:
+-- Обновил TanStack Query до 5.107.1 и webpack до 5.112.2.
+-- Поднял webpack-bundle-analyzer, less, less-loader, css-loader, testing-library/dom и testing-library/react до актуальных версий внутри их мажорной.
+-- Не трогал пакеты, у которых новее только мажорная версия (babel-loader) или версия вне описания задачи.
+-- Прогнал проверку типов, линтер, тесты и сборку; сравнил размер сборки с master.
+
+#### Результат:
+-- Проверка типов и линтер без ошибок, 610 тестов проходят, сборка собирается.
+-- Размер сборки в режиме разработки вырос на 0,1 MiB из 73,6 (около 0,1 %); почти весь прирост даёт TanStack Query.
+-- Разобрался, чем установка по lock-файлу отличается от обычной установки и почему локальная сборка не показывает продакшен-размер.
+
+### Дополнительно
+- **Что менялось (2026-12-04).** Ветка `tm-TM-8411-patch-minor-update`, файлы `ClientApp/package.json` и `ClientApp/package-lock.json`. Описание в задаче: «Плановые patch/minor: @tanstack/react-query 5.107.1, webpack 5.112.2, less, webpack-bundle-analyzer, patch-версии testing-library и loaders». Версии: `@tanstack/react-query` 5.101.2 → 5.107.1 и `webpack` 5.104.1 → 5.112.2 (обе записаны точно, без `^`, как и были); `webpack-bundle-analyzer` ^5.4.0 → ^5.4.3; `less` ^4.5.1 → ^4.9.1; `less-loader` ^12.3.0 → ^12.3.3; `css-loader` ^7.1.2 → ^7.1.5; `@testing-library/dom` ^10.4.1 → ^10.4.2; `@testing-library/react` ^16.3.2 → ^16.3.3. У `less`, `less-loader`, `css-loader`, `dom` и `react` в lock уже стояли новые версии, поднята только нижняя граница; в lock реально сменились `@tanstack/react-query` и `query-core`, `webpack` и `webpack-bundle-analyzer` (5.4.2 → 5.4.3). В дереве webpack ушли `@types/eslint`, `@types/eslint-scope`, `acorn-import-phases`, `glob-to-regexp`, `loader-runner`, `neo-async`, вложенные `eslint-scope` и `estraverse`; добавились `minimizer-webpack-plugin` 5.14.1 и вложенный `mime-db` 1.54.0. По `npm ls` у webpack 5.112.2 сжатием кода занимается `minimizer-webpack-plugin`, а `terser-webpack-plugin` 5.6.1 остался только у Storybook (код webpack не читал). Если продакшен-сборка в GitLab упадёт, начинать с этой замены.
+- **Что не обновлял и почему.** `babel-loader` 9.2.1 (новее только 10.x, мажор); `style-loader` 4.0.0 (актуальная); `@testing-library/jest-dom` 6.6.4 закреплён точной версией, новее есть minor до 6.10.0, а в описании задачи названы только patch; `@tanstack/eslint-plugin-query` (в lock 5.107.1, новее 5.108.4) в описании не назван. Версии react-query и webpack взяты из описания, хотя новее есть 5.108.4 и 5.113.0.
+- **Проверки (2026-12-04).** `npm run check-ts` — 0 ошибок; `npm run lint` — 0 ошибок, 1574 предупреждения (на master не сравнивал); `npm run test-ci-env` — 82 набора, 610 тестов; сборка разработки на webpack 5.112.2 — успешно, около 35 секунд. Тесты перезаписали два файла снимков (`CardRequisiteList/Utils/__snapshots__/*.snap`) только окончаниями строк (LF вместо CRLF), содержимое то же; откатил `git checkout`. Продакшен-сборку локально не делал (по правилам проекта её показывает GitLab).
+- **Размер сборки, master → ветка (сборка разработки, 2026-12-04).** Локальный `npm run build` идёт в режиме разработки: `ClientApp/.env` содержит `NODE_ENV=development`, `webpack.config.js:12` берёт режим из этой переменной, поэтому код не сжат. Все JS-файлы 73.6 → 73.7 MiB; входная точка (`Entrypoint index`) 30.4 → 30.5 MiB; чанк `vendors-…emotion-css-create-instance…` с `@tanstack/query-core` и `react-query` 8.24 → 8.43 MiB (+~195 KiB; наличие react-query в чанке проверено по сборке master); `index.js` 8.39 → 8.37 MiB; `react-vendor` и `kontur-vendor` без изменений. Строка `orphan modules` (5.04 MiB → 594 KiB) размер сборки не показывает, это иначе считает отчёт webpack. webpack округляет до 0,1 MiB, поэтому «+0,1» — от ~0,05 до ~0,15. Почему `index.js` стал легче на ~20 KiB — догадка (иначе оформляются модули в новом webpack), не проверял. `BundleAnalyzerPlugin` в `webpack.config.js` закомментирован (строки 150–152, «раскомментировать при необходимости»): включается для отчёта по пакетам; сжатые размеры продакшена — в логе сборки GitLab.
+- **Урок про установку.** `npm i <пакет>@<версия>` меняет lock; `npm ci` ставит строго по lock, сама удаляет `node_modules` и падает при расхождении `package.json` и lock, так ставит GitLab. Проверка «с нуля»: `npm ci`, а не удаление `package.json` и `package-lock.json` (иначе версии подберутся заново и проверится не тот набор, что уйдёт в коммит).
+- **Даты и файлы:** 2026-12-04, ветка `tm-TM-8411-patch-minor-update`, `ClientApp/package.json`, `ClientApp/package-lock.json`.
+- **Открытый хвост.** Продакшен-сборка и установка `npm ci` в GitLab; размер продакшен-бандла смотреть в логе пайплайна.
+
+---
+
 ## [TM-7615](https://yt.skbkontur.ru/issue/TM-7615) Витрина. Переход на TemporaryFilesController. Ручные запросы. Фронт
 
 #### Проблема:
