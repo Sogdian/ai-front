@@ -207,6 +207,8 @@ export const RBox: React.FC<{
   emissiveIntensity?: number;
   position?: V3;
   roughness?: number;
+  opacity?: number;
+  castShadow?: boolean;
 }> = ({
   size,
   color,
@@ -215,19 +217,28 @@ export const RBox: React.FC<{
   emissiveIntensity = 0,
   position = [0, 0, 0],
   roughness = 0.4,
+  opacity = 1,
+  castShadow = true,
 }) => {
   const [w, h, d] = size;
   const r = radius ?? Math.min(w, h, d) * 0.18;
   const geo = useMemo(() => roundedBox(w, h, d, r), [w, h, d, r]);
   useEffect(() => () => geo.dispose(), [geo]);
   return (
-    <mesh castShadow receiveShadow geometry={geo} position={position}>
+    <mesh
+      castShadow={castShadow}
+      receiveShadow
+      geometry={geo}
+      position={position}
+    >
       <meshStandardMaterial
         color={color}
         roughness={roughness}
         metalness={0.05}
         emissive={emissive ?? color}
         emissiveIntensity={emissiveIntensity}
+        transparent={opacity < 1}
+        opacity={opacity}
       />
     </mesh>
   );
@@ -241,7 +252,18 @@ export const Tile: React.FC<{
   textColor?: string;
   glow?: number;
   glowColor?: string;
-}> = ({ size, color, text, textColor = "#ffffff", glow = 0, glowColor }) => (
+  opacity?: number;
+  castShadow?: boolean;
+}> = ({
+  size,
+  color,
+  text,
+  textColor = "#ffffff",
+  glow = 0,
+  glowColor,
+  opacity = 1,
+  castShadow = true,
+}) => (
   <>
     <RBox
       size={size}
@@ -251,12 +273,15 @@ export const Tile: React.FC<{
         clamp01(glow * 3),
       )}
       emissiveIntensity={0.08 + glow}
+      opacity={opacity}
+      castShadow={castShadow}
     />
     <Label
       text={text}
       fg={textColor}
       size={[size[0] * 0.86, size[1] * 0.74]}
       position={[0, 0, size[2] / 2 + 0.006]}
+      opacity={opacity}
     />
   </>
 );
