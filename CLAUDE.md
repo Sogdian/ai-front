@@ -40,6 +40,7 @@ E:\Work\ai-front\
 │   └── sessions-history-old/ # архивы sessions-history по кварталам (не грузятся при /start)
 ├── projects/
 │   └── taxmon/               # → указатель на E:\Work\NM\taxmon\Taxmon.Front (код живёт там)
+├── visualJS/                 # учебные анимации и картинки по правилам JS (Remotion); свои скиллы в visualJS/.claude/skills
 └── .claude/
     ├── skills/               # см. раздел СКИЛЛЫ ниже
     ├── hooks/                # secret-scan.ps1 (страж секретов)
@@ -137,6 +138,10 @@ E:\Work\ai-front\
 - `/e2e-seed-inspector-visit` — e2e-тест (`Taxmon.FunctionalTests`) про активность инспектора без данных на стенде: посещение лежит в ClickHouse `taxmonLogs.otel_logs`; вставка в `beforeEach`, удаление в `afterEach` по `UserFio` + `OrgId`
 
 > Проектные скиллы (сборка/тесты/деплой Taxmon.Front) добавляй по мере появления через `/claudeception`.
+
+**visualJS** (`visualJS/.claude/skills`, 14 скиллов Remotion из `remotion-dev/skills`, список в `visualJS/skills-lock.json`)
+- Подхватываются, когда Claude читает или правит файл в `visualJS/`; вызываются с приставкой: `/visualJS:remotion-create`, `/visualJS:remotion-markup`, `/visualJS:remotion-render` и др.
+- Обновление: `npx skills update -p` из `visualJS/` (там `.npmrc` на публичный реестр npm — корпоративное зеркало пакет `skills` не отдаёт).
 
 ## МОДЕЛИ ПО СКИЛЛАМ
 
