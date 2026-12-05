@@ -2,12 +2,26 @@ import { Composition, Folder, Still } from "remotion";
 import { Clip1Loop, ForInCard1 } from "./forIn/Clip1Loop";
 import { Clip2Order, ForInCard2 } from "./forIn/Clip2Order";
 import { Clip3Integer, ForInCard3 } from "./forIn/Clip3Integer";
+import {
+  FOR_IN_DEVTOOLS_FRAMES,
+  ForInDevtools,
+} from "./devtools/ForInDevtools";
 import { FOR_IN_LOOP_3D_FRAMES, ForInLoop3D } from "./forIn3d/Loop3D";
 import { USER_KEY_3D_FRAMES, UserKey3D } from "./forIn3d/UserKey3D";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Folder name="devtools">
+        <Composition
+          id="ForIn1-Devtools"
+          component={ForInDevtools}
+          durationInFrames={FOR_IN_DEVTOOLS_FRAMES}
+          fps={30}
+          width={1920}
+          height={1080}
+        />
+      </Folder>
       <Folder name="for-in-3d">
         <Composition
           id="ForIn1-Loop3D"
