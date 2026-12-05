@@ -1,0 +1,58 @@
+import { Composition, Folder, Still } from "remotion";
+import { Clip1Loop, ForInCard1 } from "./forIn/Clip1Loop";
+import { Clip2Order, ForInCard2 } from "./forIn/Clip2Order";
+import { Clip3Integer, ForInCard3 } from "./forIn/Clip3Integer";
+
+export const RemotionRoot: React.FC = () => {
+  return (
+    <>
+      <Folder name="for-in">
+        <Composition
+          id="ForIn1-Loop"
+          component={Clip1Loop}
+          durationInFrames={810}
+          fps={30}
+          width={1920}
+          height={1080}
+        />
+        <Still
+          id="ForIn1-Card"
+          component={ForInCard1}
+          width={1920}
+          height={1080}
+          defaultProps={{ animate: false }}
+        />
+        <Composition
+          id="ForIn2-Order"
+          component={Clip2Order}
+          durationInFrames={750}
+          fps={30}
+          width={1920}
+          height={1080}
+        />
+        <Still
+          id="ForIn2-Card"
+          component={ForInCard2}
+          width={1920}
+          height={1080}
+          defaultProps={{ animate: false }}
+        />
+        <Composition
+          id="ForIn3-IntegerKeys"
+          component={Clip3Integer}
+          durationInFrames={890}
+          fps={30}
+          width={1920}
+          height={1080}
+        />
+        <Still
+          id="ForIn3-Card"
+          component={ForInCard3}
+          width={1920}
+          height={1080}
+          defaultProps={{ animate: false }}
+        />
+      </Folder>
+    </>
+  );
+};

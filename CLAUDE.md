@@ -142,6 +142,7 @@ E:\Work\ai-front\
 **visualJS** (`visualJS/.claude/skills`, 14 скиллов Remotion из `remotion-dev/skills`, список в `visualJS/skills-lock.json`)
 - Подхватываются, когда Claude читает или правит файл в `visualJS/`; вызываются с приставкой: `/visualJS:remotion-create`, `/visualJS:remotion-markup`, `/visualJS:remotion-render` и др.
 - Обновление: `npx skills update -p` из `visualJS/` (там `.npmrc` на публичный реестр npm — корпоративное зеркало пакет `skills` не отдаёт).
+- Проект роликов — `visualJS/animations` (Remotion): `npm run dev` — студия, `npx remotion render <id> out/<id>.mp4` — видео, `npx remotion still <id> out/<id>.png` — картинка. Готовые файлы в `out/` (в гит не попадают). Ролики по теме — папка в `src/` (первая: `src/forIn/`, общие образы в `ui.tsx`, цвета в `theme.ts`).
 
 ## МОДЕЛИ ПО СКИЛЛАМ
 
