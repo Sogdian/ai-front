@@ -1,5 +1,5 @@
 // Общие 3D-детали: надписи, падение с отскоком, сплющивание, прыжки по дуге.
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Easing } from "remotion";
 import * as THREE from "three";
 
@@ -44,6 +44,17 @@ export const squashScale = (k: number): V3 => {
 // Плавное 0 → 1 (ease-in-out).
 export const smooth = (f: number, start: number, dur: number) =>
   Easing.bezier(0.65, 0, 0.35, 1)(clamp01((f - start) / dur));
+
+// 0 → 1 с небольшим перелётом и возвратом (как пружина).
+const back = Easing.out(Easing.back(1.6));
+export const backOut = (f: number, start: number, dur: number) =>
+  back(clamp01((f - start) / dur));
+
+// Короткая вспышка (0..1) с пиком в кадре at.
+export const pulse = (f: number, at: number, width = 5) => {
+  const d = (f - at) / width;
+  return Math.exp(-d * d);
+};
 
 // Точка на дуге прыжка из a в b с высотой arc.
 export const arcPoint = (a: V3, b: V3, t: number, arc: number): V3 => [
@@ -111,21 +122,15 @@ export const Label: React.FC<{
   opacity = 1,
 }) => {
   const px = 256;
+  const [w, h] = size;
   const tex = useMemo(
-    () =>
-      makeLabel(
-        text,
-        fg,
-        bg,
-        Math.round((px * size[0]) / size[1]),
-        px,
-        mono,
-      ),
-    [text, fg, bg, size, mono],
+    () => makeLabel(text, fg, bg, Math.round((px * w) / h), px, mono),
+    [text, fg, bg, w, h, mono],
   );
+  useEffect(() => () => tex.dispose(), [tex]);
   return (
     <mesh position={position} rotation={rotation}>
-      <planeGeometry args={[size[0], size[1]]} />
+      <planeGeometry args={[w, h]} />
       <meshBasicMaterial
         map={tex}
         transparent
@@ -161,6 +166,97 @@ export const Block: React.FC<{
       fg={textColor}
       size={[size[0] * 0.92, size[1] * 0.8]}
       position={[0, size[1] / 2, size[2] / 2 + 0.01]}
+    />
+  </>
+);
+
+// Брусок со скруглёнными краями, центр в начале координат.
+const roundedBox = (w: number, h: number, d: number, r: number) => {
+  const iw = w - 2 * r;
+  const ih = h - 2 * r;
+  const cr = Math.min(iw, ih) * 0.2;
+  const shape = new THREE.Shape();
+  const x = -iw / 2;
+  const y = -ih / 2;
+  shape.moveTo(x + cr, y);
+  shape.lineTo(x + iw - cr, y);
+  shape.absarc(x + iw - cr, y + cr, cr, -Math.PI / 2, 0, false);
+  shape.lineTo(x + iw, y + ih - cr);
+  shape.absarc(x + iw - cr, y + ih - cr, cr, 0, Math.PI / 2, false);
+  shape.lineTo(x + cr, y + ih);
+  shape.absarc(x + cr, y + ih - cr, cr, Math.PI / 2, Math.PI, false);
+  shape.lineTo(x, y + cr);
+  shape.absarc(x + cr, y + cr, cr, Math.PI, Math.PI * 1.5, false);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: d - 2 * r,
+    bevelEnabled: true,
+    bevelThickness: r,
+    bevelSize: r,
+    bevelSegments: 4,
+    curveSegments: 6,
+  });
+  geo.translate(0, 0, -(d - 2 * r) / 2);
+  return geo;
+};
+
+export const RBox: React.FC<{
+  size: V3;
+  color: string;
+  radius?: number;
+  emissive?: THREE.ColorRepresentation;
+  emissiveIntensity?: number;
+  position?: V3;
+  roughness?: number;
+}> = ({
+  size,
+  color,
+  radius,
+  emissive,
+  emissiveIntensity = 0,
+  position = [0, 0, 0],
+  roughness = 0.4,
+}) => {
+  const [w, h, d] = size;
+  const r = radius ?? Math.min(w, h, d) * 0.18;
+  const geo = useMemo(() => roundedBox(w, h, d, r), [w, h, d, r]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh castShadow receiveShadow geometry={geo} position={position}>
+      <meshStandardMaterial
+        color={color}
+        roughness={roughness}
+        metalness={0.05}
+        emissive={emissive ?? color}
+        emissiveIntensity={emissiveIntensity}
+      />
+    </mesh>
+  );
+};
+
+// Скруглённая плитка с надписью на лицевой грани (центр в начале координат).
+export const Tile: React.FC<{
+  size: V3;
+  color: string;
+  text: string;
+  textColor?: string;
+  glow?: number;
+  glowColor?: string;
+}> = ({ size, color, text, textColor = "#ffffff", glow = 0, glowColor }) => (
+  <>
+    <RBox
+      size={size}
+      color={color}
+      emissive={new THREE.Color(color).lerp(
+        new THREE.Color(glowColor ?? color),
+        clamp01(glow * 3),
+      )}
+      emissiveIntensity={0.08 + glow}
+    />
+    <Label
+      text={text}
+      fg={textColor}
+      size={[size[0] * 0.86, size[1] * 0.74]}
+      position={[0, 0, size[2] / 2 + 0.006]}
     />
   </>
 );

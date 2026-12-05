@@ -2,7 +2,7 @@ import { Composition, Folder, Still } from "remotion";
 import { Clip1Loop, ForInCard1 } from "./forIn/Clip1Loop";
 import { Clip2Order, ForInCard2 } from "./forIn/Clip2Order";
 import { Clip3Integer, ForInCard3 } from "./forIn/Clip3Integer";
-import { ForInLoop3D } from "./forIn3d/Loop3D";
+import { FOR_IN_LOOP_3D_FRAMES, ForInLoop3D } from "./forIn3d/Loop3D";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -11,7 +11,7 @@ export const RemotionRoot: React.FC = () => {
         <Composition
           id="ForIn1-Loop3D"
           component={ForInLoop3D}
-          durationInFrames={720}
+          durationInFrames={FOR_IN_LOOP_3D_FRAMES}
           fps={30}
           width={1920}
           height={1080}
