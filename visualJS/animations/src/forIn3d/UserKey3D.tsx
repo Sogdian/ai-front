@@ -1,11 +1,11 @@
 // user[key] в 3D: чтение значения по имени поля.
-// Часть 1: в коробке key лежит "name"; user[key] берёт это имя, находит ящик с такой
-// биркой, открывает его и достаёт "John".
-// Часть 2: то же внутри for..in — цикл кладёт имя в key, user[key] по нему достаёт значение.
+// Часть 1: в коробке key лежит "name"; фиолетовый предмет user[key] берёт это имя,
+// находит полку с такой же биркой и выдвигает значение "John".
+// Часть 2: то же внутри for..in — стрелка for..in кладёт имя в key,
+// user[key] по нему достаёт значение.
 import React from "react";
 import { ThreeCanvas } from "@remotion/three";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { C } from "../forIn/theme";
 import { backOut, pulse, smooth } from "../three/kit";
 import {
   BOX_C,
@@ -14,16 +14,22 @@ import {
   Cap,
   Caption,
   CodeCard,
-  DrawerState,
   FIELDS,
   Flight,
+  ForInPointer,
   KeyTile,
   Kw,
   Ky,
   Note,
+  Pr,
+  Probe,
+  SCENE_BG,
   Screen,
+  ShelfState,
   Stage,
+  TAG_SCALE,
   UserLine,
+  VAL_SCALE,
   ValueTile,
   VarBox,
   Vl,
@@ -35,53 +41,45 @@ import {
 
 // ---------- время ----------
 
-const NAME_DROP = 126; // let key = "name": строка падает в коробку
+const NAME_DROP = 122; // let key = "name": строка падает в коробку
 const A_START = 160; // часть 1: alert( user[key] )
 const A_CLEAR = 300; // экран очищается перед частью 2
 const CODE_SWITCH = 305;
-const PASS_S = [320, 430, 540]; // части 2: проходы цикла
+const PASS_S = [320, 430, 540]; // часть 2: проходы цикла
 const DONE = 652;
 const END = 760;
 
-// Одно чтение user[key]: бирка из коробки летит к ящику, ящик открывается,
-// значение поднимается и летит на экран.
+// Одно чтение user[key]: предмет user[key] летит к полке с такой же биркой,
+// значение выдвигается, его копия летит на экран, значение возвращается.
 type Fetch = {
   i: number;
   row: number;
   scanFrom: number;
   scanTo: number;
-  toDrawer: number;
-  toDrawerDur: number;
-  open: number;
-  openDur: number;
-  rise: number;
-  riseDur: number;
+  probe: number;
+  probeDur: number;
+  out: number;
+  outDur: number;
   valFly: number;
   valDur: number;
-  down: number;
-  downDur: number;
-  close: number;
-  closeDur: number;
+  back: number;
+  backDur: number;
   until?: number;
 };
 
 const FA: Fetch = {
   i: 0,
   row: 0,
-  scanFrom: A_START,
+  scanFrom: A_START + 26,
   scanTo: A_START + 90,
-  toDrawer: A_START,
-  toDrawerDur: 24,
-  open: A_START + 24,
-  openDur: 14,
-  rise: A_START + 34,
-  riseDur: 12,
-  valFly: A_START + 54,
+  probe: A_START,
+  probeDur: 26,
+  out: A_START + 30,
+  outDur: 14,
+  valFly: A_START + 52,
   valDur: 28,
-  down: A_START + 60,
-  downDur: 10,
-  close: A_START + 74,
-  closeDur: 12,
+  back: A_START + 62,
+  backDur: 12,
   until: A_CLEAR,
 };
 
@@ -97,39 +95,42 @@ const passFetch = (j: number): Fetch => {
     row: j,
     scanFrom: s,
     scanTo: s + 106,
-    toDrawer: s + 36,
-    toDrawerDur: 18,
-    open: s + 54,
-    openDur: 12,
-    rise: s + 62,
-    riseDur: 10,
-    valFly: s + 74,
+    probe: s + 36,
+    probeDur: 18,
+    out: s + 56,
+    outDur: 12,
+    valFly: s + 72,
     valDur: 24,
-    down: s + 80,
-    downDur: 10,
-    close: s + 90,
-    closeDur: 10,
+    back: s + 82,
+    backDur: 10,
   };
 };
 const PASSES = [0, 1, 2].map(passFetch);
 const FETCHES = [FA, ...PASSES];
-const matchAt = (F: Fetch) => F.toDrawer + F.toDrawerDur;
+const matchAt = (F: Fetch) => F.probe + F.probeDur;
 const valLand = (F: Fetch) => F.valFly + F.valDur;
 
-const drawerState = (i: number, f: number): DrawerState => {
-  const st: DrawerState = { open: 0, lift: 0, scan: 0, glow: 0 };
+const shelfState = (i: number, f: number): ShelfState => {
+  const st: ShelfState = { out: 0, scan: 0, glow: 0 };
   for (const F of FETCHES) {
     if (F.i !== i) continue;
-    st.open +=
-      backOut(f, F.open, F.openDur) * (1 - smooth(f, F.close, F.closeDur));
-    st.lift +=
-      backOut(f, F.rise, F.riseDur) * (1 - smooth(f, F.down, F.downDur));
+    st.out += backOut(f, F.out, F.outDur) * (1 - smooth(f, F.back, F.backDur));
     if (f >= F.scanFrom && f < F.scanTo)
       st.scan = smooth(f, F.scanFrom, 8) * (1 - smooth(f, F.scanTo - 8, 8));
     st.glow += 0.8 * pulse(f, matchAt(F), 6);
   }
   st.glow += 0.5 * pulse(f, tagFly(i), 5);
   return st;
+};
+
+// Стрелка for..in — только в части 2.
+const pointerAt = (f: number) => {
+  let row = 0;
+  for (let j = 1; j < 3; j++) row += smooth(f, PASS_S[j] - 10, 10);
+  const endT = smooth(f, PASSES[2].scanTo - 4, 14);
+  row += endT;
+  const show = smooth(f, PASS_S[0] - 14, 12) * (1 - endT);
+  return { row, show };
 };
 
 const BOX_ITEMS: BoxItem[] = [
@@ -150,7 +151,7 @@ const BOX_ITEMS: BoxItem[] = [
 
 const Copies: React.FC = () => (
   <>
-    {/* for..in: копия бирки в коробку */}
+    {/* for..in: копия бирки с полки в коробку */}
     {FIELDS.map((fl, j) => (
       <Flight
         key={`t${j}`}
@@ -159,39 +160,46 @@ const Copies: React.FC = () => (
         start={tagFly(j)}
         dur={TAG_DUR}
         arc={1.8}
+        scaleFrom={TAG_SCALE}
       >
         <KeyTile text={`"${fl.key}"`} />
       </Flight>
     ))}
-    {FETCHES.map((F, n) => (
-      <React.Fragment key={n}>
-        {/* user[key]: имя из коробки ищет ящик с такой же биркой */}
-        <Flight
-          from={BOX_C}
-          to={[tagWorld(F.i)[0], tagWorld(F.i)[1], tagWorld(F.i)[2] + 0.12]}
-          start={F.toDrawer}
-          dur={F.toDrawerDur}
-          arc={1.3}
-        >
-          <KeyTile text={`"${FIELDS[F.i].key}"`} glow={0.3} />
-        </Flight>
-        {/* alert(...): значение на экран */}
-        <Flight
-          from={valueWorld(F.i)}
-          to={slotWorld(F.row)}
-          start={F.valFly}
-          dur={F.valDur}
-          arc={0.6}
-          toCamera={2.4}
-          persist
-          until={F.until}
-          wobble={1}
-          scaleTo={[1, 1, 0.5]}
-        >
-          <ValueTile text={FIELDS[F.i].shown} />
-        </Flight>
-      </React.Fragment>
-    ))}
+    {FETCHES.map((F, n) => {
+      const tw = tagWorld(F.i);
+      return (
+        <React.Fragment key={n}>
+          {/* user[key]: берёт имя из коробки и прикладывает к полке с такой же биркой */}
+          <Flight
+            from={BOX_C}
+            to={[tw[0], tw[1], tw[2] + 0.3]}
+            start={F.probe}
+            dur={F.probeDur}
+            arc={1.6}
+            persist
+            until={F.back}
+          >
+            <Probe name={`"${FIELDS[F.i].key}"`} />
+          </Flight>
+          {/* alert(...): значение на экран */}
+          <Flight
+            from={valueWorld(F.i)}
+            to={slotWorld(F.row)}
+            start={F.valFly}
+            dur={F.valDur}
+            arc={0.6}
+            toCamera={2.0}
+            persist
+            until={F.until}
+            wobble={1}
+            scaleFrom={VAL_SCALE}
+            scaleTo={[1, 1, 0.5]}
+          >
+            <ValueTile text={FIELDS[F.i].shown} />
+          </Flight>
+        </React.Fragment>
+      );
+    })}
   </>
 );
 
@@ -202,6 +210,12 @@ const passOf = (f: number) => {
   for (let j = 0; j < 3; j++) if (f >= PASS_S[j]) n = j;
   return n;
 };
+
+const UserKey: React.FC = () => (
+  <Pr>
+    user[<Vr>key</Vr>]
+  </Pr>
+);
 
 const Code: React.FC = () => {
   const f = useCurrentFrame();
@@ -219,9 +233,7 @@ const Code: React.FC = () => {
             <Kw>let</Kw> <Vr>key</Vr> = <Ky>"name"</Ky>;
           </>,
           <>
-            alert( <Vl>user[</Vl>
-            <Vr>key</Vr>
-            <Vl>]</Vl> );{"  "}
+            alert( <UserKey /> );{"  "}
             <Note>{"// John"}</Note>
           </>,
         ]}
@@ -230,8 +242,7 @@ const Code: React.FC = () => {
   }
   const j = passOf(f);
   let active = -1;
-  if (j >= 0 && f < PASSES[j].scanTo)
-    active = f < PASSES[j].toDrawer - 4 ? 1 : 2;
+  if (j >= 0 && f < PASSES[j].scanTo) active = f < PASSES[j].probe - 4 ? 1 : 2;
   return (
     <CodeCard
       opacity={opacity}
@@ -248,9 +259,8 @@ const Code: React.FC = () => {
         </>,
         <>
           {"  alert( "}
-          <Vl>user[</Vl>
-          <Vr>key</Vr>
-          <Vl>]</Vl> );{"  "}
+          <UserKey />
+          {" );  "}
           <Note>{"// John, 30, true"}</Note>
         </>,
         "}",
@@ -268,8 +278,8 @@ const captionFor = (f: number): Cap | null => {
       from: DONE,
       node: (
         <>
-          <Vr>for..in</Vr> даёт <Ky>имя</Ky>, а <Vr>user[key]</Vr> по этому
-          имени достаёт <Vl>значение</Vl>
+          <Vr>for..in</Vr> даёт <Ky>имя</Ky>, а <UserKey /> по этому имени
+          достаёт <Vl>значение</Vl>
         </>
       ),
     };
@@ -277,7 +287,7 @@ const captionFor = (f: number): Cap | null => {
   if (j >= 0) {
     const F = PASSES[j];
     if (f >= F.scanTo) return null;
-    if (f < F.toDrawer - 4)
+    if (f < F.probe - 4)
       return {
         id: `t${j}`,
         from: PASS_S[j],
@@ -290,10 +300,10 @@ const captionFor = (f: number): Cap | null => {
       };
     return {
       id: `f${j}`,
-      from: F.toDrawer - 4,
+      from: F.probe - 4,
       node: (
         <>
-          <Vr>user[key]</Vr> открывает ящик <Ky>"{FIELDS[j].key}"</Ky> →{" "}
+          <UserKey /> берёт значение с полки <Ky>"{FIELDS[j].key}"</Ky> →{" "}
           <Vl>{FIELDS[j].value}</Vl>
         </>
       ),
@@ -311,20 +321,20 @@ const captionFor = (f: number): Cap | null => {
       from: valLand(FA),
       node: (
         <>
-          Здесь <Vr>user[key]</Vr> — то же самое, что{" "}
-          <Vl>
+          Здесь <UserKey /> — то же самое, что{" "}
+          <Pr>
             user[<Ky>"name"</Ky>]
-          </Vl>
+          </Pr>
         </>
       ),
     };
-  if (f >= FA.open)
+  if (f >= FA.out)
     return {
       id: "open",
-      from: FA.open,
+      from: FA.out,
       node: (
         <>
-          Ящик <Ky>"name"</Ky> открылся — внутри <Vl>"John"</Vl>
+          На полке <Ky>"name"</Ky> лежит <Vl>"John"</Vl> — его и берём
         </>
       ),
     };
@@ -334,8 +344,7 @@ const captionFor = (f: number): Cap | null => {
       from: A_START,
       node: (
         <>
-          <Vr>user[key]</Vr>: берём имя из <Vr>key</Vr> и ищем ящик с такой же
-          биркой
+          <UserKey /> берёт имя из <Vr>key</Vr> и ищет полку с такой же биркой
         </>
       ),
     };
@@ -355,7 +364,7 @@ const captionFor = (f: number): Cap | null => {
     from: 20,
     node: (
       <>
-        Объект <Ky>user</Ky> — комод: на ящике <Ky>имя поля</Ky>, внутри{" "}
+        Объект <Ky>user</Ky> — открытый шкаф: на полке <Ky>имя поля</Ky> и{" "}
         <Vl>значение</Vl>
       </>
     ),
@@ -370,7 +379,7 @@ const Captions: React.FC = () => {
 export const UserKey3D: React.FC = () => {
   const { width, height } = useVideoConfig();
   return (
-    <AbsoluteFill style={{ backgroundColor: C.bg }}>
+    <AbsoluteFill style={{ backgroundColor: SCENE_BG }}>
       <ThreeCanvas
         width={width}
         height={height}
@@ -378,7 +387,8 @@ export const UserKey3D: React.FC = () => {
         camera={{ fov: 38, position: [0, 5, 16] }}
       >
         <Stage end={END} />
-        <Cabinet state={drawerState} />
+        <Cabinet state={shelfState} />
+        <ForInPointer at={pointerAt} />
         <VarBox items={BOX_ITEMS} name="key" />
         <Screen
           numbers={[

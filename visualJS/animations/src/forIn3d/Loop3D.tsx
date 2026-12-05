@@ -13,14 +13,17 @@ import {
   Cap,
   Caption,
   CodeCard,
-  DrawerState,
   FIELDS,
   Flight,
+  ForInPointer,
   Ky,
   KeyTile,
   Kw,
   Note,
+  SCENE_BG,
   Screen,
+  ShelfState,
+  TAG_SCALE,
   Stage,
   UserLine,
   VarBox,
@@ -60,16 +63,25 @@ const passOf = (f: number) => {
   return n;
 };
 
-const drawerState = (i: number, f: number): DrawerState => {
+const shelfState = (i: number, f: number): ShelfState => {
   const inPass = f >= ITER[i].s && f < at(i, P.end);
   return {
-    open: 0,
-    lift: 0,
+    out: 0,
     scan: inPass
       ? smooth(f, ITER[i].s, 8) * (1 - smooth(f, at(i, P.end) - 8, 8))
       : 0,
     glow: 0.5 * pulse(f, at(i, P.tagFly), 5),
   };
+};
+
+// Стрелка for..in: стоит у полки текущего прохода, после последнего уходит вниз.
+const pointerAt = (f: number) => {
+  let row = 0;
+  for (let i = 1; i < 3; i++) row += smooth(f, ITER[i].s - 10, 10);
+  const endT = smooth(f, at(2, P.end) - 4, 14);
+  row += endT;
+  const show = smooth(f, ITER[0].s - 14, 12) * (1 - endT);
+  return { row, show };
 };
 
 const BOX_ITEMS: BoxItem[] = FIELDS.map((fl, i) => ({
@@ -90,6 +102,7 @@ const Copies: React.FC = () => (
           start={at(i, P.tagFly)}
           dur={dur(i, P.tagDur)}
           arc={1.8}
+          scaleFrom={TAG_SCALE}
         >
           <KeyTile text={`"${fl.key}"`} />
         </Flight>
@@ -167,7 +180,7 @@ const captionFor = (f: number): Cap | null => {
       from: UNTOUCHED,
       node: (
         <>
-          Ящики ни разу не открылись: <Vr>for..in</Vr> даёт только{" "}
+          Значения никто не трогал: <Vr>for..in</Vr> даёт только{" "}
           <Ky>имена полей</Ky>
         </>
       ),
@@ -186,7 +199,7 @@ const captionFor = (f: number): Cap | null => {
       from: 20,
       node: (
         <>
-          Объект <Ky>user</Ky> — комод: на ящике <Ky>имя поля</Ky>, внутри{" "}
+          Объект <Ky>user</Ky> — открытый шкаф: на полке <Ky>имя поля</Ky> и{" "}
           <span style={{ color: C.value }}>значение</span>
         </>
       ),
@@ -223,7 +236,7 @@ const Captions: React.FC = () => {
 export const ForInLoop3D: React.FC = () => {
   const { width, height } = useVideoConfig();
   return (
-    <AbsoluteFill style={{ backgroundColor: C.bg }}>
+    <AbsoluteFill style={{ backgroundColor: SCENE_BG }}>
       <ThreeCanvas
         width={width}
         height={height}
@@ -231,7 +244,8 @@ export const ForInLoop3D: React.FC = () => {
         camera={{ fov: 38, position: [0, 5, 16] }}
       >
         <Stage end={END} />
-        <Cabinet state={drawerState} />
+        <Cabinet state={shelfState} />
+        <ForInPointer at={pointerAt} />
         <VarBox
           items={BOX_ITEMS}
           name="key"
