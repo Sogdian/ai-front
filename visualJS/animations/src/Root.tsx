@@ -8,10 +8,21 @@ import {
 } from "./devtools/ForInDevtools";
 import { FOR_IN_LOOP_3D_FRAMES, ForInLoop3D } from "./forIn3d/Loop3D";
 import { USER_KEY_3D_FRAMES, UserKey3D } from "./forIn3d/UserKey3D";
+import { FOR_IN_01_FRAMES, ForIn01 } from "./playbook/ForIn01";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Folder name="jsplaybook">
+        <Composition
+          id="jsPlaybook-01-ForIn"
+          component={ForIn01}
+          durationInFrames={FOR_IN_01_FRAMES}
+          fps={30}
+          width={1920}
+          height={1080}
+        />
+      </Folder>
       <Folder name="devtools">
         <Composition
           id="ForIn1-Devtools"
