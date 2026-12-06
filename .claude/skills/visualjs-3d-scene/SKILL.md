@@ -18,6 +18,7 @@ description: |
 Правила содержания и вида (физичность, цвет несёт смысл, ничего не прячется, подписи в сцене) —
 в `CLAUDE.md`, пункт «Правила роликов». Базовые правила Remotion для 3D (у `ThreeCanvas` обязательны
 `width`/`height`, `useFrame` нельзя, всё от `useCurrentFrame`) — в `/visualJS:remotion-markup` (`3d.md`).
+Серия jsPlaybook (перспективная камера, мягкие тени, звук) — другой скилл, `/jsplaybook-scene`.
 
 ## Устройство кадра
 
