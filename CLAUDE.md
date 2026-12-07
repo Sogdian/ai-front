@@ -34,7 +34,7 @@ E:\Work\ai-front\
 │   │   ├── design-review-example-tm-4997.md # образец (TanStack Query)
 │   │   └── tm-*-design-review.md            # документы по задачам
 │   ├── audit/                # разовые исследования кода (например, аудит переиспользования)
-│   ├── self-review/          # селф-ревью за год (self-review-YYYY.md; competency-matrix-YYYY/ — матрица, файл на критерий ENCxx.md; шаблон — self-review-template.md)
+│   ├── self-review/          # селф-ревью за год (self-review-YYYY.md; competency-matrix-YYYY/ — матрица, файл на критерий ENCxx.md; шаблон — self-review-template.md; правила — скилл /competency-matrix)
 │   ├── review/
 │   │   └── react-review-log.md   # журнал разборов кода
 │   └── sessions-history-old/ # архивы sessions-history по кварталам (не грузятся при /start)
@@ -107,6 +107,7 @@ E:\Work\ai-front\
 - `/docs-audit` — сверить md-файлы AI OS между собой: ссылки, перекрёстные указатели, списки, остатки
 - `/claudeception` — извлечь ранбук/находку в новый скилл
 - `/task-result` — записать результат задачи в нужную копилку (см. МОДЕЛЬ ПАМЯТИ)
+- `/competency-matrix` — ответы по критериям Матрицы компетенций и правки селф-ревью: правила текста для руководителя; каждое замечание оператора к этим текстам сразу дописывается в скилл
 
 **Git и проверка кода**
 - `/git-state` — фактическое состояние git ПЕРЕД любым разговором про коммиты (не по памяти!)
