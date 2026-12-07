@@ -168,22 +168,22 @@ MR
 -- [MR TM-6946](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1092)
 -- [MR TM-7092](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1090/)
 -- [MR TM-7019](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1081)
--- [MR TM-7208](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1122)
+-- [MR TM-7208](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1122) Заметил неправильную иконку, скопированную из другой задачи, и предложил переиспользовать общий компонент вместо новой копии.
 -- [MR TM-4524](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1171)
 -- [MR TM-7048](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1182)
 -- [MR Colors2.0.](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1192)
--- [MR TM-7455](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1231)
+-- [MR TM-7455](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1231) Пустой список по умолчанию создавался заново при каждой отрисовке, из-за этого мемоизация пересчитывалась, пока грузятся данные. Разработчик исправил.
 -- [MR TM-7593](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1281)
 -- [MR TM-7560](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1256)
 -- [MR TM-7558](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1285)
 -- [MR TM-7410](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1291/)
 -- [MR TM-7255](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1283)
 -- [MR TM-7382](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1298)
--- [MR TM-7748 & TM-7751](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1305)
--- [MR TM-7863](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1329)
+-- [MR TM-7748 & TM-7751](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1305) Группировка в универсальной таблице: страница «Операции» по ошибке осталась на запросах реестра услуг, на которых проверяли группировку; правка в общем коде таблицы сбрасывала ширины колонок после изменения размера в соседних таблицах.
+-- [MR TM-7863](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1329) Туристический налог: проверка соответствия файла виду налога не была дополнена для нового налога и не сработала бы; лишняя строка в данных; название пункта списка выбивалось из ряда остальных.
 -- [MR TM-7425](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1326)
--- [MR TM-7886](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1366)
--- [MR TM-8021](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1372)
+-- [MR TM-7886](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1366) Скрытие строк таблицы: панель массовых действий работала с общим стором мимо своей таблицы; строка скрывалась, если её идентификатор совпадал со значением любой колонки; скрытые строки попадали в фильтры и после перезагрузки превращались в лишний фильтр.
+-- [MR TM-8021](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1372) Выгрузка таблиц с прогрессом: при ошибке выгрузки терялся код для поддержки; окно превышения лимита могло открыться пустым; тест проверял не то, что написано в его названии.
 -- [MR TM-7949](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1386)
 -- [MR TM-8018](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1398)
 -- [MR TM-8140](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1405)
