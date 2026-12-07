@@ -483,15 +483,28 @@
 -- Нашёл компоненты, которые переиспользуются в обход общих папок, внутри модуля и между модулями.
 -- Нашёл группы почти одинаковых компонентов; самая крупная — восемь копий заглушки «нет интеграции с АИС Налог‑3».
 -- Собрал всё в отдельный документ.
+-- Перенёс 11 компонентов и 3 вспомогательные функции из папок отдельных страниц в общие папки модуля, а те, что нужны двум модулям, — в общую папку проекта.
+-- Дал перенесённым компонентам общие названия вместо названий, привязанных к номеру сценария.
+-- Заглушку пустой таблицы «Вы ещё не подавали сведения», скопированную на шести страницах, заменил общим компонентом EmptyResultComponent.
+-- Два места, которые требуют отдельной переработки, отметил в коде пометками.
 
 #### Результат:
--- —
+-- Перенесённые компоненты лежат в общих папках, страницы берут их оттуда, а не из папки соседней страницы.
+-- Изменения затронули 124 файла.
 
 ### Дополнительно
-- **Исследование (2026-09-23).** Кода не менял, задача уходит в бэклог. Полный разбор с адресами файлов и разбором каждой группы — `E:\Work\ai-front\memory\audit\fns-interaction-reuse-audit.md`.
+- **Исследование (2026-09-23).** Кода не менял. Полный разбор с адресами файлов и разбором каждой группы — `E:\Work\ai-front\memory\audit\fns-interaction-reuse-audit.md`.
 - **Как считалось.** Карта связей: разбор всех импортов по `ClientApp/src` (3200 файлов, 8731 связь), алиас `@/` разрешён по `tsconfig.json`, сборные `index.ts` раскрыты рекурсивно. Похожесть кода: сравнение всех `.tsx` модуля (419 файлов) по доле общих фрагментов. Ограничение метода зафиксировано в самом документе — число файлов в карте связей не равно силе зависимости, поэтому всё названное поимённо сверено с реальными строками импорта.
-- **Даты и файлы:** исследование 2026-09-23, ветка рабочая не заводилась, файлы проекта не изменялись.
-- **Открытый хвост:** решение по объёму выноса и очерёдности за постановщиком — находки разложены по группам, приоритет внутри групп не расставлялся.
+- **Перенос (2026-10-20 — 2026-10-21).** Делал оператор сам, без сессии AI OS; восстановлено по git 2026-12-07. Около 30 коммитов `[TM-8130] [front-end] replace …`. Итог ветки: 124 файла, +401/−576; 39 переименований, 13 новых, 13 удалённых файлов.
+  - В `Commons/WorkerTask/` из `Modules/WorkersState/Pages/WorkerStatePage/`: `WorkerTaskLogMessageFileAttachments`, `WorkerTaskLogMessageFileAttachmentsButton`, `WorkerTaskLogMessageFileAttachmentsList`, утилиты `getFileAttachmentExtension`, `openFileAttachmentInNewTab` (новый `Utils/index.ts`).
+  - В `Modules/FnsInteraction/Components/`: `DraftContinueButton` (из `InformationStructure11Page`), `FactorAnalysis18ResponseNotRequiredBadge` → `FactorAnalysisResponseNotRequiredBadge`, `FactorAnalysis18Status` → `HeaderStatusLabel`, `FactorRequestsTableStatusColumn` → `TableStatusColumn`, новый `EmptyResultComponent`.
+  - В `Modules/FnsInteraction/Containers/`: `ChooseRegisterDocumentSidePage` (из `RisksPresence`), `FactorAnalysis18CardSidePage`/`FactorAnalysis18CardForm` → `FactorAnalysisSidePage/FactorAnalysisCardSidePage`/`FactorAnalysisCardForm`, `TaxAmountForecast19CardEditSidePage` → `ForecastCardEditSidePage`, `TaxAmountForecastCardViewSidePage` → `ForecastCardViewSidePage`, `RisksPresenceRegisterDocumentNameCell` → `RegisterDocumentNameCell`.
+  - В `Modules/FnsInteraction/Utils/`: `FactorRequests18DataMapping` → `getFactorRequestsMetaByStatusTitle`.
+  - Внутри страниц: `FactorAnalysis18CommentRequiredCell` → `CommentRequiredCell`; папка `DocRequests12/Containers/DocRequests12` → `DocRequests12Container`.
+  - `EmptyResultComponent` (заглушка `EmptyStateMessage` с `IconDocsRegular64`, «Вы еще не подавали сведения») подключён на шести страницах: `IncomeInformationByOkved14`, `InformationStructure11`, `InvestmentProject24`, `MacroeconomicFactors22`, `OilGasFlow17`, `StateSupport23`; их собственные `*PageTable.module.less` со стилем заглушки удалены. Это не та группа из восьми заглушек «нет интеграции», что нашлась в исследовании.
+  - Пометки `TODO`: у `SelectionField` — «вынести в ClientApp/src/Components» со ссылкой на TM-8076; у `fieldsStoreCreator` — рефакторинг стора, т.к. он переиспользуется в нескольких модулях.
+- **Даты и файлы:** исследование 2026-09-23 (кода не меняли); перенос 2026-10-20 — 2026-10-21, ветка `tm-8130-reused-components`, слияние master в ветку `a94cc7cccc` (2026-10-27), слито в master `cadd2e329b` (2026-10-27).
+- **Открытый хвост:** группа из восьми заглушек «нет интеграции с АИС Налог‑3» и остальные находки исследования в эту ветку не вошли; две пометки `TODO` в коде.
 
 ---
 
