@@ -91,16 +91,16 @@ MR
 #### Продукт и проект
 
 -- За год были задачи во всех частях Taxmon: СВК, Витрина (документы, ручные запросы), универсальная таблица и сценарии АИС Налог-3:
-11: [TM-7159](https://yt.skbkontur.ru/issue/TM-7159), [TM-7994](https://yt.skbkontur.ru/issue/TM-7994), [TM-7999](https://yt.skbkontur.ru/issue/TM-7999), [TM-8070](https://yt.skbkontur.ru/issue/TM-8070)
-12: [TM-7595](https://yt.skbkontur.ru/issue/TM-7595), [TM-8086](https://yt.skbkontur.ru/issue/TM-8086), [TM-8101](https://yt.skbkontur.ru/issue/TM-8101), [TM-8244](https://yt.skbkontur.ru/issue/TM-8244)
-13: [TM-7895](https://yt.skbkontur.ru/issue/TM-7895), [TM-8086](https://yt.skbkontur.ru/issue/TM-8086), [TM-8101](https://yt.skbkontur.ru/issue/TM-8101)
-17: [TM-7372](https://yt.skbkontur.ru/issue/TM-7372)
-22: [TM-7373](https://yt.skbkontur.ru/issue/TM-7373), [TM-7423](https://yt.skbkontur.ru/issue/TM-7423), [TM-7456](https://yt.skbkontur.ru/issue/TM-7456), [TM-7888](https://yt.skbkontur.ru/issue/TM-7888)
-23: [TM-7372](https://yt.skbkontur.ru/issue/TM-7372), [TM-7373](https://yt.skbkontur.ru/issue/TM-7373)
-24: [TM-7373](https://yt.skbkontur.ru/issue/TM-7373), [TM-7397](https://yt.skbkontur.ru/issue/TM-7397)
-25: [TM-7654](https://yt.skbkontur.ru/issue/TM-7654)
-31: [TM-7372](https://yt.skbkontur.ru/issue/TM-7372)
-33: [TM-7372](https://yt.skbkontur.ru/issue/TM-7372)
+"11": [TM-7159](https://yt.skbkontur.ru/issue/TM-7159), [TM-7994](https://yt.skbkontur.ru/issue/TM-7994), [TM-7999](https://yt.skbkontur.ru/issue/TM-7999), [TM-8070](https://yt.skbkontur.ru/issue/TM-8070)
+"12": [TM-7595](https://yt.skbkontur.ru/issue/TM-7595), [TM-8086](https://yt.skbkontur.ru/issue/TM-8086), [TM-8101](https://yt.skbkontur.ru/issue/TM-8101), [TM-8244](https://yt.skbkontur.ru/issue/TM-8244)
+"13": [TM-7895](https://yt.skbkontur.ru/issue/TM-7895), [TM-8086](https://yt.skbkontur.ru/issue/TM-8086), [TM-8101](https://yt.skbkontur.ru/issue/TM-8101)
+"17": [TM-7372](https://yt.skbkontur.ru/issue/TM-7372)
+"22": [TM-7373](https://yt.skbkontur.ru/issue/TM-7373), [TM-7423](https://yt.skbkontur.ru/issue/TM-7423), [TM-7456](https://yt.skbkontur.ru/issue/TM-7456), [TM-7888](https://yt.skbkontur.ru/issue/TM-7888)
+"23": [TM-7372](https://yt.skbkontur.ru/issue/TM-7372), [TM-7373](https://yt.skbkontur.ru/issue/TM-7373)
+"24": [TM-7373](https://yt.skbkontur.ru/issue/TM-7373), [TM-7397](https://yt.skbkontur.ru/issue/TM-7397)
+"25": [TM-7654](https://yt.skbkontur.ru/issue/TM-7654)
+"31": [TM-7372](https://yt.skbkontur.ru/issue/TM-7372)
+"33": [TM-7372](https://yt.skbkontur.ru/issue/TM-7372)
 -- Принимаю участие в обсуждении проблем / задач (с компонентами, процессами или инструментами) в подкоманде.
 -- Участвую в обсуждении правил команды: за год вынес на [летучку](https://wiki.skbkontur.ru/pages/viewpage.action?pageId=1107098314) много вопросов, по ним приняты договорённости (подробно — в селф-ревью, «Другие результаты»).
 
