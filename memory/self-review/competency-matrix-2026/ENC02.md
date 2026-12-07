@@ -129,7 +129,7 @@ MR
 #### Инструменты и договорённости
 
 -- Использую принятый в команде стек и договорённости из Frontend Style Guide, часть пунктов в нём за год предложил сам (подробно — в селф-ревью, «Другие результаты»).
--- Кроме WebStorm и GitExtensions, за год освоил React DevTools (Profiler и подсветка обновлений), панель разработчика TanStack Query, Playwright и Storybook.
+-- Кроме WebStorm и GitExtensions, за год освоил React DevTools (Profiler и подсветка обновлений), панель разработчика TanStack Query.
 
 #### Проектирование до разработки
 
