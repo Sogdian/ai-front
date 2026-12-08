@@ -26,7 +26,7 @@ description: Завершение сессии. Сам, без вопроса, �
    Задача, которую только обсуждали без итога, сюда не идёт.
 2. Для каждого номера поискать его в копилках:
    ```bash
-   grep -l "TM-XXXX" E:/Work/ai-front/memory/results/*-results.md
+   grep -l "TM-XXXX" E:/Work/ai-front/memory/2026/results/*-results.md E:/Work/ai-front/memory/2027/*-results.md
    ```
 3. По каждой задаче выполнить процедуру `/task-result` (копилку и формат выбирает сам скилл):
    - записи нет → создать её;
