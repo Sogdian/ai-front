@@ -25,7 +25,7 @@ description: |
 ## Что входит в область проверки
 
 - `E:\Work\ai-front\CLAUDE.md`, `START.md`
-- `E:\Work\ai-front\memory\*.md` (focus, sessions-history, references, inbox, все копилки результатов, рабочие документы стримов)
+- `E:\Work\ai-front\memory\**\*.md`: `focus`, `sessions-history`, `references`, `inbox` и всё в папках по годам — `memory\2026\` (копилки в `results\`, аудиты, дизайн-ревью, селф-ревью, журнал разборов) и `memory\2027\` (новые копилки)
 - `E:\Work\ai-front\projects\*\README.md`
 - `E:\Work\ai-front\.claude\skills\*\SKILL.md`
 - Нативная память: `C:\Users\Sogdian\.claude\projects\E--Work-ai-front\memory\` — `MEMORY.md` и заметки
@@ -65,7 +65,7 @@ description: |
 | «Рабочие документы стрима» в `focus.md` | существующими файлами |
 | «Где что» в `projects\*\README.md` | реальными путями |
 | таблица команд в README | `scripts` из `package.json` фронтенда |
-| таблица «Выбор файла» в `/task-result` | реально существующими копилками |
+| таблица «Выбор файла» в `/task-result` | реально существующими копилками; копилки в `memory\2027\` заводятся при первой записи, поэтому отсутствие там файла — не ошибка (решение оператора 2026-12-08) |
 
 ### 4. Найти мусор и остатки
 
