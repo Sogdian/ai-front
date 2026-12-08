@@ -4,7 +4,8 @@ model: sonnet
 description: |
   Записать/обновить результат выполненной задачи в нужную копилку: perf-задачи (рендеринг/производительность,
   полугодовая цель) → E:\Work\ai-front\memory\results\react-perf-results.md; задачи по УТК — универсальному
-  табличному компоненту (полугодовая цель) → E:\Work\ai-front\memory\results\utk-results.md; остальные рабочие задачи →
+  табличному компоненту (полугодовая цель) → E:\Work\ai-front\memory\results\utk-results.md; задачи по Storybook
+  (полугодовая цель) → E:\Work\ai-front\memory\results2027\storybook-results.md; остальные рабочие задачи →
   E:\Work\ai-front\memory\results\react-base-results.md. Запись делится на два блока: Блок 1 (Проблема / Что сделал /
   Результат) — для ревьюера, человеческим языком, без кода и путей; Блок 2 «Дополнительно» — служебный,
   с кодом и деталями.
@@ -39,6 +40,7 @@ description: |
 |---|---|
 | Оптимизация рендеринга/производительности (полугодовая цель) | `E:\Work\ai-front\memory\results\react-perf-results.md` |
 | Менялся или разбирался сам УТК — универсальный табличный компонент (полугодовая цель): таблица, её стор, фильтры, сортировки, сохранение состояния, шапка, строка плашек | `E:\Work\ai-front\memory\results\utk-results.md` |
+| Storybook (полугодовая цель «Возродить Storybook»): версии и конфиг Storybook, сборка и публикация, истории, правила и документация по ним | `E:\Work\ai-front\memory\results2027\storybook-results.md` |
 | Всё остальное (фичи, баги, рефакторинг, обновление пакетов) | `E:\Work\ai-front\memory\results\react-base-results.md` |
 
 Если задача смешанная — писать туда, где её основная суть; вторую копилку не дублировать.
