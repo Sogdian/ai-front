@@ -85,7 +85,7 @@ MR
 #### Примеры больших или сложных задач
 
 [TM-7159](https://yt.skbkontur.ru/issue/TM-7159) Сц №11. Реализовать новую версию v5. Фронт
-* [MR]([https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge\_requests/1128](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1128))
+* [MR](https://git.skbkontur.ru/tm/csharp-and-frontend/extended-services/taxmon/-/merge_requests/1128)
 * **Проблема**: АИС Налог-3 ввела новую версию отчёта о структуре группы компаний (формат 3.0), а страница умела только прежний формат 2.0, который должен был продолжать работать.
 * **Что сделал**:
 -- Добавил выбор формата при создании отчёта.

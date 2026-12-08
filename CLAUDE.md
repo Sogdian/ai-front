@@ -99,7 +99,9 @@ E:\Work\ai-front\
 ## ПЛАТФОРМА
 
 - Windows 10, оболочка PowerShell. Для POSIX-скриптов есть Bash-инструмент.
-- *(TBD: требуемая версия Node, менеджер пакетов, окружения деплоя — не выяснено.)*
+- **Node и npm (проверено 2026-12-08).** В `ClientApp/package.json` `"engines": { "node": ">=18" }`. В GitLab фронтовые задачи (`TypeScript_Check_Taxmon`, `Front_Unit_Tests_Taxmon`) идут на образе `microsoft-dotnet-core-sdk-nodejs:9.0_24.x`, то есть на Node 24, и ставят зависимости через `npm ci` по `ClientApp/package-lock.json`. Локально — Node 24.20.0, npm 11.19.0.
+- **Менеджер пакетов:** для `ClientApp/` — npm (там только `package-lock.json`). В корне репозитория лежат и `package-lock.json`, и `yarn.lock`, а корневой `package.json` указывает `yarn@1.22.22`; в нём только eslint-плагины и `nano-staged`.
+- *(TBD: окружения деплоя — не выяснено.)*
 
 ## СКИЛЛЫ
 
