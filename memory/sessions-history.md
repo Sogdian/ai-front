@@ -12,6 +12,29 @@ Append-only журнал рабочих сессий, новые сверху.
 
 ---
 
+## [2026-12-08] Taxmon.Front — TM-8457 Storybook 8 → 11, копилки по годам
+
+**Сделано:**
+- **TM-8457, обновление Storybook 8.6.19 → 11.0.2** (ветка `tm-8457-storybook-update`, десять коммитов, последний `a0d3d62ad7`). Шли ступенями 9.1.21, 10.6.10, 11.0.2. Поднят `@chromatic-com/storybook` до 5.6.1 (1.9.0 ломал сборку на 10), `__dirname` в `.storybook/webpackFinal.ts` заменён на `import.meta.url`, `.storybook` добавлен в `tsconfig` (раньше выпадал из проверки типов, ошибка `TS7053` была и в master), флаг `--debug-webpack` убран из скрипта, `storybook-static/` добавлен в `.gitignore`. `check-ts`, линтер, `storybook build` и старт `npm run storybook` проходят.
+- **Память AI OS перестроена по годам.** Всё до TM-8457 живёт в `memory/2026/` (results, audit, design-review, review, self-review) — только читать. Новые результаты идут в `memory/2027/`. Копилка Storybook заведена там (`2027/storybook-results.md`) с записью TM-8457. Исключение: `js-ts-gaps-results.md` остаётся в `2026/results/` и пополняется там. Обновлены CLAUDE.md, скиллы (task-result, finish, competency-matrix, design-review, docs-audit, currency-input-copecks), focus.md, references.md, README проекта.
+- **Цель по Storybook** теперь «Годовая цель 2027», а не полугодовая; TM-8457 — первая задача 2027 года и первая по этой цели.
+- **docs-audit:** убран повисший указатель в `utk-results.md`, в CLAUDE.md вместо TBD записаны факты про Node/npm (engines >=18, CI на Node 24, `npm ci`, локально Node 24.20.0 / npm 11.19.0), исправлена ссылка на MR в ENC05.
+- **Правки оператора в селф-ревью 2026** («Другие результаты»: ссылки на вики и чат, новые пункты, опечатки) закоммичены как есть; в `/competency-matrix` дописано правило про пункты о договорённостях (ссылка-доказательство, итог обсуждения).
+- Копилка Storybook: из «Открытого хвоста» убраны закрытые пункты (папка `storybook-static`, название задачи).
+
+**Решения:**
+- Результаты новых задач пишутся в `memory/2027/` (копилки прямо в папке), недостающая заводится при первой записи; задачи до TM-8457 остаются в `memory/2026/results/`.
+- `js-ts-gaps-results.md` остаётся в `memory/2026/results/` (цель бессрочная, живая «Карта тем»).
+- `@chromatic-com/storybook` и остальные дополнения `upgrade` не поднимает — версии совместимости проверять отдельно.
+- Файлы `AGENTS.md`, `skills-lock.json`, `.agents/`, `.claude/`, которые создаёт `storybook upgrade` на 11, в коммит не берём.
+- `*.mdx` в шаблоне `stories` оставлен под будущую документацию по цели; IDE-предупреждения `Unused default export` в `main.ts` ложные.
+- `/check` обязан гонять `tsc` и смотреть файлы вне `tsconfig` (пропустил ошибки в `.storybook`).
+
+**Следующие шаги:**
+1. Открыть Storybook на 11.0.2 в браузере и убедиться, что все 17 файлов историй отрисовываются (пока проверен только старт и сборка).
+2. Предупреждение при старте «failed to write runtime instance registry record» — причина не выяснена, Storybook при этом поднимается.
+3. Следующие задачи по цели «Возродить Storybook» берутся из `focus.md` (отложена история для SidePagePickerButton).
+
 ## [2026-12-07] AI OS — Матрица компетенций 2026, ENC01–ENC05
 
 **Сделано:**
