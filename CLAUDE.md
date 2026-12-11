@@ -41,7 +41,7 @@ E:\Work\ai-front\
 │   └── sessions-history-old/ # архивы sessions-history по кварталам (не грузятся при /start)
 ├── projects/
 │   └── taxmon/               # → указатель на E:\Work\NM\taxmon\Taxmon.Front (код живёт там)
-├── visualJS/                 # учебные анимации и картинки по правилам JS (Remotion); свои скиллы в visualJS/.claude/skills
+├── visualJS/                 # учебные анимации и картинки по правилам JS (Remotion) и интерактивный сайт jsPlaybook (site/); свои скиллы в visualJS/.claude/skills
 └── .claude/
     ├── skills/               # см. раздел СКИЛЛЫ ниже
     ├── hooks/                # secret-scan.ps1 (страж секретов)
