@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { anchor, getAnchor, rectOf } from '../../kit/anchors';
 import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
-import { flyAlong, pulseAlong } from '../../kit/flight';
+import { cancelFlights, flyAlong, pulseAlong } from '../../kit/flight';
 import { Hint } from '../../kit/Hint';
 import { flash, shake, sleep, vibrate } from '../../kit/motion';
 import { ResistValue } from '../../kit/ResistValue';
@@ -27,7 +27,6 @@ const START_COUNT = 3;
 const greet = (who: string, times: number) => `Привет, ${who}` + '!'.repeat(times);
 
 const BLUE = '#4fc3ff';
-const GREEN = '#59f0a0';
 const RED = '#ff4d5e';
 const ORANGE = '#ffa23a';
 
@@ -46,16 +45,18 @@ const HINT = {
   constValue: 'Потяни: константа сопротивляется',
   let: 'let: значение можно менять. Нажми: присвою новое',
   letValue: 'Тяни влево-вправо: меняй число. Нажми: следующее',
-  fn: 'Нажми: функция выполнится',
-  call: 'Вызов функции. Нажми: запущу',
+  start: 'Нажми: функция выполнится',
+  stop: 'Нажми: остановить',
+  local: 'Нажми: выделить. В памяти появится только во время вызова',
+  localLive: 'Нажми: выделить',
   readName: 'Здесь name читается. Читать константу можно',
   readCount: 'Здесь читается count',
   log: 'Нажми: выполню эту строку ещё раз',
   memName: 'Константа в памяти: закрыта на замок',
   memCount: 'Нажми: присвою count новое значение',
   memGreet: 'Функция в памяти тоже значение. Нажми: вызову',
-  scoped: 'Живёт, только пока идёт вызов',
-  tdz: 'Переменная уже есть, но читать её до её строки нельзя',
+  scoped: 'Живёт, только пока идёт вызов. Нажми: выделить',
+  busy: 'Код выполняется. Остановить: нажми на greet',
 };
 
 interface Frame {
@@ -84,6 +85,9 @@ interface Stats {
   writes: number;
   errors: number;
 }
+
+/** Что сейчас выполняется: вызов greet (его можно остановить) или короткое действие. */
+type Task = 'call' | 'other';
 
 const CANCEL = Symbol('cancel');
 const ZERO: Stats = { calls: 0, writes: 0, errors: 0 };
@@ -150,7 +154,6 @@ const initialTags = (): Tags => ({ 9: resultTag(greet(NAME, START_COUNT)) });
 export function VariablesScene() {
   const [count, setCount] = useState(START_COUNT);
   const [memCount, setMemCount] = useState(START_COUNT);
-  const [ready, setReady] = useState({ name: true, count: true });
   const [active, setActive] = useState<number | null>(null);
   const [lit, setLit] = useState<ReadonlySet<string>>(new Set());
   const [tags, setTags] = useState<Tags>(initialTags);
@@ -158,20 +161,17 @@ export function VariablesScene() {
   const [lines, setLines] = useState<ConsoleLine[]>(initialLines);
   const [stats, setStats] = useState<Stats>(ZERO);
   const [busy, setBusy] = useState(false);
+  const [calling, setCalling] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [wiresOn, setWiresOn] = useState(true);
-  const [speed, setSpeed] = useState(1);
 
   const busyRef = useRef(false);
+  const taskRef = useRef<Task | null>(null);
   const gen = useRef(0);
-  const speedRef = useRef(1);
   const countRef = useRef(START_COUNT);
   const lineId = useRef(1);
   const consoleRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    speedRef.current = speed;
-  }, [speed]);
 
   useEffect(() => {
     const el = consoleRef.current;
@@ -184,12 +184,12 @@ export function VariablesScene() {
     if (g !== gen.current) throw CANCEL;
   };
   const wait = async (ms: number, g: number) => {
-    await sleep(ms / speedRef.current);
+    await sleep(ms);
     alive(g);
   };
   /** Копия значения едет по точкам пути. */
   const flyRoute = async (points: Pt[] | null, text: string, g: number, duration = 750) => {
-    if (points) await flyAlong({ d: roundedPath(points), text, duration: duration / speedRef.current });
+    if (points) await flyAlong({ d: roundedPath(points), text, duration });
     alive(g);
   };
   /** Огонёк по проводу между словом кода и ячейкой; reverse — из памяти к слову. */
@@ -197,9 +197,7 @@ export function VariablesScene() {
     const a = rectOf(tokenId);
     const b = rectOf(cellId);
     const edge = rectOf('panel:code');
-    if (a && b && edge) {
-      await pulseAlong({ d: wirePath(a, b, edge).d, reverse, duration: 560 / speedRef.current });
-    }
+    if (a && b && edge) await pulseAlong({ d: wirePath(a, b, edge).d, reverse });
     alive(g);
   };
   const assignCount = (v: number) => {
@@ -222,23 +220,30 @@ export function VariablesScene() {
   const setTag = (n: number, t: TagState | undefined) => setTags((ts) => ({ ...ts, [n]: t }));
   const bump = (key: keyof Stats) => setStats((s) => ({ ...s, [key]: s[key] + 1 }));
   const L = (id: string) => lit.has(id);
+  const S = (entity: string) => selected === entity;
 
-  /** Запустить анимацию. Пока она идёт, остальные клики ждут; «Сброс» её прерывает. */
-  const run = (task: (g: number) => Promise<void>) => {
+  const finishTask = () => {
+    busyRef.current = false;
+    taskRef.current = null;
+    setBusy(false);
+    setCalling(false);
+  };
+
+  /** Запустить анимацию. Пока она идёт, остальные клики ждут. */
+  const run = (task: Task, job: (g: number) => Promise<void>) => {
     if (busyRef.current) return;
     busyRef.current = true;
+    taskRef.current = task;
     setBusy(true);
+    setCalling(task === 'call');
     setHover(null);
     const g = ++gen.current;
-    void task(g)
+    void job(g)
       .catch((e: unknown) => {
         if (e !== CANCEL) console.error(e);
       })
       .finally(() => {
-        if (g === gen.current) {
-          busyRef.current = false;
-          setBusy(false);
-        }
+        if (g === gen.current) finishTask();
       });
   };
 
@@ -255,10 +260,17 @@ export function VariablesScene() {
     bump('errors');
   };
 
+  // ---------- выделение переменной ----------
+
+  const select = (entity: string) => {
+    sfx.tick();
+    setSelected((s) => (s === entity ? null : entity));
+  };
+
   // ---------- чтение: значение бежит по проводу из памяти к слову ----------
 
   const readVar = (entity: 'name' | 'count', tokenId: string) =>
-    run(async (g) => {
+    run('other', async (g) => {
       setLit(new Set([tokenId]));
       sfx.whoosh();
       await pulse(tokenId, `mem:${entity}`, g, true);
@@ -287,7 +299,7 @@ export function VariablesScene() {
   // ---------- let: новое значение меняет вывод ----------
 
   const nextCount = () =>
-    run(async (g) => {
+    run('other', async (g) => {
       const v = countRef.current >= 9 ? 0 : countRef.current + 1;
       setActive(2);
       assignCount(v);
@@ -383,7 +395,7 @@ export function VariablesScene() {
     sfx.pop();
     await wait(650, g);
 
-    // return: значение летит обратно на место вызова, локальные переменные исчезают.
+    // return: значение едет обратно на место вызова, локальные переменные исчезают.
     setActive(9);
     setLit(new Set(['tok:greet:call']));
     sfx.whoosh();
@@ -403,89 +415,74 @@ export function VariablesScene() {
     setLit(new Set());
   };
 
-  const callGreet = () => run(callSequence);
-  const rerunClick = () => run((g) => rerunLast(g, countRef.current));
+  /** Остановить вызов: всё, что успело появиться внутри вызова, исчезает. */
+  const stopCall = () => {
+    gen.current += 1;
+    cancelFlights();
+    finishTask();
+    setFrame(null);
+    setActive(null);
+    setLit(new Set());
+    setTags((ts) => ({ ...ts, 4: undefined, 5: undefined, 6: undefined }));
+    sfx.stop();
+  };
 
-  // ---------- вся программа с начала ----------
+  /** Клик по имени функции: запускает вызов, а во время вызова — останавливает. */
+  const toggleGreet = () => {
+    if (taskRef.current === 'call') stopCall();
+    else run('call', callSequence);
+  };
 
-  const runAll = () =>
-    run(async (g) => {
-      const v = countRef.current;
-      setLines([]);
-      setTags({});
-      setFrame(null);
-      setReady({ name: false, count: false });
-      setActive(null);
-      await wait(600, g);
-
-      setActive(1);
-      setLit(new Set(['val:name']));
-      sfx.step();
-      await wait(380, g);
-      await pulse('val:name', 'mem:name', g);
-      setReady((r) => ({ ...r, name: true }));
-      bump('writes');
-      sfx.pop();
-      await wait(420, g);
-
-      setActive(2);
-      setLit(new Set(['val:count']));
-      sfx.step();
-      await wait(380, g);
-      await pulse('val:count', 'mem:count', g);
-      setMemCount(v);
-      setReady((r) => ({ ...r, count: true }));
-      bump('writes');
-      sfx.pop();
-      await wait(420, g);
-
-      // Объявление функции при выполнении пропускается: функция создана до запуска кода.
-      setActive(4);
-      setLit(new Set(['tok:greet:decl']));
-      setTag(4, tag(<span className="t-note">уже в памяти: функции создаются до запуска кода</span>));
-      flash(getAnchor('mem:greet'), GREEN, 900);
-      sfx.step();
-      await wait(1400, g);
-      setTag(4, undefined);
-
-      await callSequence(g);
-    });
+  const rerunClick = () => run('other', (g) => rerunLast(g, countRef.current));
 
   const reset = () => {
     gen.current += 1;
-    busyRef.current = false;
-    setBusy(false);
+    cancelFlights();
+    finishTask();
     assignCount(START_COUNT);
     setMemCount(START_COUNT);
-    setReady({ name: true, count: true });
     setActive(null);
     setLit(new Set());
     setTags(initialTags());
     setFrame(null);
     setLines(initialLines());
     setStats(ZERO);
+    setSelected(null);
   };
 
   // ---------- связи и контекст ----------
 
   const wires = useMemo<WireSpec[]>(() => {
-    if (!wiresOn || !hover?.entity) return [];
-    const e = ENTITIES[hover.entity];
-    if (!e) return [];
-    return e.tokens.map((t) => ({ from: t, to: e.cell, color: BLUE }));
+    if (!wiresOn) return [];
+    const list: WireSpec[] = [];
+    for (const id of new Set([hover?.entity, selected])) {
+      const e = id ? ENTITIES[id] : undefined;
+      if (!e) continue;
+      for (const t of e.tokens) list.push({ from: t, to: e.cell, color: BLUE });
+    }
+    return list;
     // frame: ячейки вызова появляются и исчезают — связи надо пересчитать.
-  }, [hover, wiresOn, frame]);
+  }, [hover, selected, wiresOn, frame]);
 
   const api = useMemo<SceneApi>(() => ({ busy, hover: setHover }), [busy]);
+
+  const greetHint = calling ? HINT.stop : HINT.start;
+  const localHint = frame ? HINT.localLive : HINT.local;
 
   return (
     <SceneContext.Provider value={api}>
       <main className="frame">
         <div className="toolbar">
           <span className="label">Нажимай на слова кода и на ячейки памяти · значения можно тянуть</span>
-          <button className={cx('chip', wiresOn && 'chip-on')} onClick={() => setWiresOn((w) => !w)}>
-            Связи
-          </button>
+          <div className="toolbar-right">
+            <span className={cx('status', busy && 'status-busy')}>{busy ? 'Выполняется' : 'Готово'}</span>
+            <button className="chip" onClick={reset}>
+              Сброс
+            </button>
+            <button className={cx('chip', wiresOn && 'chip-on')} onClick={() => setWiresOn((w) => !w)}>
+              Связи
+            </button>
+          </div>
         </div>
 
         <div className="stage">
@@ -545,16 +542,16 @@ export function VariablesScene() {
               <Line n={3} active={false} />
 
               <Line n={4} active={active === 4} note={tags[4]}>
-                <Tok kind="kw" entity="greet" hint={HINT.fn} onActivate={callGreet}>
-                  function
-                </Tok>{' '}
+                <Tok kind="kw">function</Tok>{' '}
                 <Tok
                   kind="name"
                   id="tok:greet:decl"
                   entity="greet"
-                  hint={HINT.fn}
+                  hint={greetHint}
                   lit={L('tok:greet:decl')}
-                  onActivate={callGreet}
+                  live
+                  className={cx(calling && 'tok-running')}
+                  onActivate={toggleGreet}
                 >
                   greet
                 </Tok>
@@ -563,9 +560,11 @@ export function VariablesScene() {
                   kind="name"
                   id="tok:who:param"
                   entity="who"
-                  hint={HINT.fn}
+                  hint={localHint}
                   lit={L('tok:who:param')}
-                  onActivate={callGreet}
+                  selected={S('who')}
+                  live
+                  onActivate={() => select('who')}
                 >
                   who
                 </Tok>
@@ -574,9 +573,11 @@ export function VariablesScene() {
                   kind="name"
                   id="tok:times:param"
                   entity="times"
-                  hint={HINT.fn}
+                  hint={localHint}
                   lit={L('tok:times:param')}
-                  onActivate={callGreet}
+                  selected={S('times')}
+                  live
+                  onActivate={() => select('times')}
                 >
                   times
                 </Tok>
@@ -585,31 +586,31 @@ export function VariablesScene() {
 
               <Line n={5} active={active === 5} note={tags[5]}>
                 {'  '}
-                <Tok kind="kw" hint={HINT.fn} onActivate={callGreet}>
-                  const
-                </Tok>{' '}
+                <Tok kind="kw">const</Tok>{' '}
                 <Tok
                   kind="name"
                   id="tok:line:decl"
                   entity="line"
-                  hint={HINT.fn}
+                  hint={localHint}
                   lit={L('tok:line:decl')}
-                  onActivate={callGreet}
+                  selected={S('line')}
+                  live
+                  onActivate={() => select('line')}
                 >
                   line
                 </Tok>
                 <Tok kind="punc"> = </Tok>
-                <Tok kind="val" hint={HINT.fn} onActivate={callGreet}>
-                  "Привет, "
-                </Tok>
+                <Tok kind="val">"Привет, "</Tok>
                 <Tok kind="punc"> + </Tok>
                 <Tok
                   kind="name"
                   id="tok:who:use"
                   entity="who"
-                  hint={HINT.fn}
+                  hint={localHint}
                   lit={L('tok:who:use')}
-                  onActivate={callGreet}
+                  selected={S('who')}
+                  live
+                  onActivate={() => select('who')}
                 >
                   who
                 </Tok>
@@ -618,35 +619,33 @@ export function VariablesScene() {
 
               <Line n={6} active={active === 6} note={tags[6]}>
                 {'  '}
-                <Tok kind="kw" hint={HINT.fn} onActivate={callGreet}>
-                  return
-                </Tok>{' '}
+                <Tok kind="kw">return</Tok>{' '}
                 <Tok
                   kind="name"
                   id="tok:line:use"
                   entity="line"
-                  hint={HINT.fn}
+                  hint={localHint}
                   lit={L('tok:line:use')}
-                  onActivate={callGreet}
+                  selected={S('line')}
+                  live
+                  onActivate={() => select('line')}
                 >
                   line
                 </Tok>
                 <Tok kind="punc"> + </Tok>
-                <Tok kind="val" hint={HINT.fn} onActivate={callGreet}>
-                  "!"
-                </Tok>
+                <Tok kind="val">"!"</Tok>
                 <Tok kind="punc">.</Tok>
-                <Tok kind="builtin" hint={HINT.fn} onActivate={callGreet}>
-                  repeat
-                </Tok>
+                <Tok kind="builtin">repeat</Tok>
                 <Tok kind="punc">(</Tok>
                 <Tok
                   kind="name"
                   id="tok:times:use"
                   entity="times"
-                  hint={HINT.fn}
+                  hint={localHint}
                   lit={L('tok:times:use')}
-                  onActivate={callGreet}
+                  selected={S('times')}
+                  live
+                  onActivate={() => select('times')}
                 >
                   times
                 </Tok>
@@ -672,9 +671,11 @@ export function VariablesScene() {
                   kind="name"
                   id="tok:greet:call"
                   entity="greet"
-                  hint={HINT.call}
+                  hint={greetHint}
                   lit={L('tok:greet:call')}
-                  onActivate={callGreet}
+                  live
+                  className={cx(calling && 'tok-running')}
+                  onActivate={toggleGreet}
                 >
                   greet
                 </Tok>
@@ -734,8 +735,7 @@ export function VariablesScene() {
                 name="name"
                 kind="const"
                 value={`"${NAME}"`}
-                empty={!ready.name}
-                hint={ready.name ? HINT.memName : HINT.tdz}
+                hint={HINT.memName}
                 onActivate={resistName}
               />
               <Cell
@@ -743,8 +743,7 @@ export function VariablesScene() {
                 entity="count"
                 name="count"
                 value={String(memCount)}
-                empty={!ready.count}
-                hint={ready.count ? HINT.memCount : HINT.tdz}
+                hint={HINT.memCount}
                 onActivate={nextCount}
               />
               <Cell
@@ -754,8 +753,9 @@ export function VariablesScene() {
                 kind="fn"
                 value="ƒ (who, times)"
                 active={frame !== null && !frame.closing}
-                hint={HINT.memGreet}
-                onActivate={callGreet}
+                hint={calling ? HINT.stop : HINT.memGreet}
+                live
+                onActivate={toggleGreet}
               />
 
               {frame && (
@@ -767,6 +767,9 @@ export function VariablesScene() {
                     name="who"
                     value={frame.who === undefined ? undefined : `"${frame.who}"`}
                     hint={HINT.scoped}
+                    selected={S('who')}
+                    live
+                    onActivate={() => select('who')}
                   />
                   <Cell
                     id="mem:times"
@@ -774,6 +777,9 @@ export function VariablesScene() {
                     name="times"
                     value={frame.times === undefined ? undefined : String(frame.times)}
                     hint={HINT.scoped}
+                    selected={S('times')}
+                    live
+                    onActivate={() => select('times')}
                   />
                   <Cell
                     id="mem:line"
@@ -782,6 +788,9 @@ export function VariablesScene() {
                     kind="const"
                     value={frame.line === undefined ? undefined : `"${frame.line}"`}
                     hint={HINT.scoped}
+                    selected={S('line')}
+                    live
+                    onActivate={() => select('line')}
                   />
                 </div>
               )}
@@ -800,30 +809,8 @@ export function VariablesScene() {
         </div>
       </main>
 
-      <footer className="bottombar">
-        <button className="run" onClick={runAll} disabled={busy}>
-          ▶ Запустить
-        </button>
-        <div className="speed">
-          <span className="label">Скорость</span>
-          {[
-            { v: 0.5, label: '0,5×' },
-            { v: 1, label: '1×' },
-            { v: 2, label: '2×' },
-          ].map((s) => (
-            <button key={s.v} className={cx('chip', speed === s.v && 'chip-on')} onClick={() => setSpeed(s.v)}>
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <button className="chip" onClick={reset}>
-          Сброс
-        </button>
-        <span className={cx('status', busy && 'status-busy')}>{busy ? 'Выполняется' : 'Готово'}</span>
-      </footer>
-
       <Wires wires={wires} edgeId="panel:code" />
-      <Hint info={hover} busy={busy} />
+      <Hint info={hover} busy={busy} busyText={HINT.busy} />
     </SceneContext.Provider>
   );
 }

@@ -153,6 +153,12 @@ button {
   border-bottom: 1px solid var(--line-soft);
 }
 
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .stage {
   flex: 1;
   display: grid;
@@ -274,6 +280,20 @@ button {
 
 .tok-wait {
   cursor: progress;
+}
+
+/* выделенная переменная: все её слова в коде в рамке */
+.tok-sel {
+  border-radius: 4px;
+  background: rgba(79, 195, 255, 0.14);
+  outline: 1px solid var(--blue);
+  outline-offset: 2px;
+  box-shadow: 0 0 14px rgba(79, 195, 255, 0.45);
+}
+
+/* имя функции, пока идёт вызов: пульсирует, нажатие остановит */
+.tok-running {
+  animation: runGlow 1s ease-in-out infinite;
 }
 
 /* const: тянется туго и краснеет от напряжения */
@@ -515,6 +535,13 @@ button {
   animation: breathe 1.2s ease-in-out infinite;
 }
 
+.cell-sel {
+  border-color: var(--blue);
+  box-shadow:
+    0 0 0 1px var(--blue),
+    0 0 18px rgba(79, 195, 255, 0.5);
+}
+
 .cell-empty {
   border-style: dashed;
   opacity: 0.6;
@@ -599,46 +626,10 @@ button {
   font-size: 12px;
 }
 
-/* ---------- нижняя панель ---------- */
-
-.bottombar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-
-.run {
-  padding: 12px 26px;
-  border: 1px solid var(--orange);
-  border-radius: 3px;
-  background: rgba(255, 162, 58, 0.06);
-  box-shadow:
-    0 0 16px rgba(255, 162, 58, 0.25),
-    inset 0 0 14px rgba(255, 162, 58, 0.12);
-  color: var(--orange);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.run:disabled {
-  opacity: 0.45;
-  cursor: progress;
-}
-
-.speed {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+/* ---------- состояние в панели сверху ---------- */
 
 .status {
-  margin-left: auto;
+  margin-right: 8px;
   color: var(--dim);
   font-size: 11px;
   letter-spacing: 0.16em;
@@ -827,6 +818,18 @@ button {
   }
   50% {
     box-shadow: 0 0 22px rgba(89, 240, 160, 0.6);
+  }
+}
+
+@keyframes runGlow {
+  0%,
+  100% {
+    text-shadow: 0 0 4px var(--green);
+  }
+  50% {
+    text-shadow:
+      0 0 14px var(--green),
+      0 0 3px var(--green);
   }
 }
 

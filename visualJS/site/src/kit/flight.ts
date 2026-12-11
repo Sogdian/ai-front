@@ -2,6 +2,14 @@ import { samplePath } from './routes';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** Полёты, которые идут прямо сейчас. */
+const running = new Set<Animation>();
+
+/** Оборвать все полёты: летящие копии и огоньки исчезают сразу. */
+export function cancelFlights(): void {
+  for (const animation of [...running]) animation.cancel();
+}
+
 /** Копия значения едет по пути d (путь прокладывает сцена — по свободным местам). */
 export function flyAlong({ d, text, duration = 750 }: { d: string; text: string; duration?: number }): Promise<void> {
   if (!d) return Promise.resolve();
@@ -24,7 +32,11 @@ export function flyAlong({ d, text, duration = 750 }: { d: string; text: string;
   });
 
   const animation = el.animate(frames, { duration, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
-  const remove = () => el.remove();
+  running.add(animation);
+  const remove = () => {
+    running.delete(animation);
+    el.remove();
+  };
   return animation.finished.then(remove, remove);
 }
 
@@ -61,7 +73,9 @@ export function pulseAlong({
     fill: 'forwards',
   });
   const animation = dot.animate(frames, { duration, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  running.add(animation);
   const remove = () => {
+    running.delete(animation);
     dot.remove();
     setTimeout(() => svg.remove(), 220);
   };

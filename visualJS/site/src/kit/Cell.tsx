@@ -10,18 +10,22 @@ interface CellProps {
   entity?: string;
   hint?: string;
   kind?: 'var' | 'const' | 'fn';
-  /** Переменная уже есть, но значения ещё нет (до своей строки). */
-  empty?: boolean;
   /** Подсветка «сейчас работает». */
   active?: boolean;
+  /** Выделено кликом. */
+  selected?: boolean;
+  /** Нажимается и во время выполнения. */
+  live?: boolean;
   onActivate?: () => void;
 }
 
-/** Ячейка памяти: имя слева, значение справа. */
-export function Cell({ id, name, value, entity, hint, kind = 'var', empty, active, onActivate }: CellProps) {
+/** Ячейка памяти: имя слева, значение справа. Без значения — пунктирная рамка. */
+export function Cell(props: CellProps) {
+  const { id, name, value, entity, hint, kind = 'var', active, selected, live, onActivate } = props;
   const scene = useScene();
   const clickable = Boolean(onActivate);
-  const hasValue = !empty && value !== undefined;
+  const blocked = scene.busy && !live;
+  const hasValue = value !== undefined;
 
   return (
     <div
@@ -31,11 +35,12 @@ export function Cell({ id, name, value, entity, hint, kind = 'var', empty, activ
         `cell-${kind}`,
         !hasValue && 'cell-empty',
         active && 'cell-active',
+        selected && 'cell-sel',
         clickable && 'cell-click',
-        clickable && scene.busy && 'tok-wait',
+        clickable && blocked && 'tok-wait',
       )}
-      onClick={clickable && !scene.busy ? onActivate : undefined}
-      {...hoverHandlers(scene, hint, entity)}
+      onClick={clickable && !blocked ? onActivate : undefined}
+      {...hoverHandlers(scene, hint, entity, live)}
     >
       <span className="cell-name">{name}</span>
       {kind === 'const' && <Lock id={`${id}:lock`} />}

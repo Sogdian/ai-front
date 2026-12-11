@@ -5,6 +5,8 @@ export interface HoverInfo {
   entity?: string;
   hint: string;
   rect: DOMRect;
+  /** Элемент работает и во время выполнения: его подсказку не заменять на «подожди». */
+  live?: boolean;
 }
 
 export interface SceneApi {
@@ -18,11 +20,11 @@ export const SceneContext = createContext<SceneApi>({ busy: false, hover: () => 
 export const useScene = (): SceneApi => useContext(SceneContext);
 
 /** Обработчики наведения: показать подсказку и связи сущности. */
-export function hoverHandlers(api: SceneApi, hint: string | undefined, entity?: string) {
+export function hoverHandlers(api: SceneApi, hint: string | undefined, entity?: string, live?: boolean) {
   if (!hint) return {};
   return {
     onPointerEnter: (e: PointerEvent<HTMLElement>) =>
-      api.hover({ entity, hint, rect: e.currentTarget.getBoundingClientRect() }),
+      api.hover({ entity, hint, live, rect: e.currentTarget.getBoundingClientRect() }),
     onPointerLeave: () => api.hover(null),
   };
 }

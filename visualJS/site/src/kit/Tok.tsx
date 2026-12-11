@@ -13,15 +13,20 @@ interface TokProps {
   entity?: string;
   hint?: string;
   lit?: boolean;
+  /** Выделено кликом. */
+  selected?: boolean;
+  /** Нажимается и во время выполнения (например, чтобы остановить). */
+  live?: boolean;
   className?: string;
   onActivate?: () => void;
   children: ReactNode;
 }
 
 /** Слово кода. С onActivate по нему можно кликнуть. */
-export function Tok({ kind, id, entity, hint, lit, className, onActivate, children }: TokProps) {
+export function Tok({ kind, id, entity, hint, lit, selected, live, className, onActivate, children }: TokProps) {
   const scene = useScene();
   const clickable = Boolean(onActivate);
+  const blocked = scene.busy && !live;
 
   return (
     <span
@@ -30,12 +35,13 @@ export function Tok({ kind, id, entity, hint, lit, className, onActivate, childr
         'tok',
         `t-${kind}`,
         clickable && 'tok-click',
-        clickable && scene.busy && 'tok-wait',
+        clickable && blocked && 'tok-wait',
         lit && 'tok-lit',
+        selected && 'tok-sel',
         className,
       )}
-      onClick={clickable && !scene.busy ? onActivate : undefined}
-      {...hoverHandlers(scene, hint, entity)}
+      onClick={clickable && !blocked ? onActivate : undefined}
+      {...hoverHandlers(scene, hint, entity, live)}
     >
       {children}
     </span>

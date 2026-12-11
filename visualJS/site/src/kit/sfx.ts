@@ -36,6 +36,7 @@ export const sfx = {
   pop: () => tone(480, 0.12, 'sine', 0.07, 900),
   drop: () => tone(340, 0.16, 'sine', 0.06, 150),
   whoosh: () => tone(300, 0.3, 'sine', 0.03, 1100),
+  stop: () => tone(520, 0.2, 'triangle', 0.05, 160),
   buzz: () => {
     tone(85, 0.32, 'sawtooth', 0.06, 62);
     tone(92, 0.32, 'square', 0.025, 70);
