@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "jsplaybook-site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "E:/Work/ai-front/visualJS/site", "run", "dev"],
+      "port": 5180
+    }
+  ]
+}
