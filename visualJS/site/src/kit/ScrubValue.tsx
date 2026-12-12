@@ -79,6 +79,7 @@ export function ScrubValue(props: ScrubValueProps) {
   return (
     <span
       ref={anchor(id)}
+      data-id={id}
       className={cx('tok t-val scrub', scrubbing && 'scrubbing', lit && 'tok-lit', scene.busy && 'tok-wait')}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { anchor } from './anchors';
 import { cx } from './cx';
+import { LineContext } from './lineContext';
 
 // Общие части сцены: строка кода с подписью, счётчик, консоль.
 
@@ -26,7 +27,9 @@ export function Line({ n, active, note, children }: { n: number; active: boolean
   return (
     <div ref={anchor(`line:${n}`)} className={cx('line', active && 'line-on')}>
       <span className="ln">{n}</span>
-      <span className="src">{children}</span>
+      <span className="src">
+        <LineContext.Provider value={n}>{children}</LineContext.Provider>
+      </span>
       {note && (
         <span key={note.key} ref={anchor(`tag:${n}`)} className={cx('tag', note.tone !== 'value' && `tag-${note.tone}`)}>
           {note.node}

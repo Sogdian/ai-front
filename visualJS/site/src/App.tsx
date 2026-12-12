@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cx } from './kit/cx';
+import { log } from './kit/log';
 import { setSoundEnabled } from './kit/sfx';
 import { topics } from './topics';
 
@@ -8,6 +9,13 @@ export function App() {
   const [sound, setSound] = useState(true);
   const topic = topics.find((t) => t.id === topicId) ?? topics[0];
   const Scene = topic.Scene;
+
+  const loggedTopic = useRef<string | null>(null);
+  useEffect(() => {
+    if (loggedTopic.current === topicId) return;
+    loggedTopic.current = topicId;
+    log('topic', { id: topicId });
+  }, [topicId]);
 
   const toggleSound = () => {
     const next = !sound;
@@ -23,6 +31,7 @@ export function App() {
           {topics.map((t) => (
             <button
               key={t.id}
+              data-id={`tab:${t.id}`}
               className={cx('tab', t.id === topicId && 'tab-on')}
               disabled={!t.Scene}
               title={t.Scene ? undefined : 'Скоро'}
@@ -32,7 +41,7 @@ export function App() {
             </button>
           ))}
         </nav>
-        <button className={cx('chip', sound && 'chip-on')} onClick={toggleSound}>
+        <button data-id="btn:sound" className={cx('chip', sound && 'chip-on')} onClick={toggleSound}>
           Звук
         </button>
       </header>

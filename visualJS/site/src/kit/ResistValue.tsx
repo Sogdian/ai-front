@@ -94,6 +94,7 @@ export function ResistValue({ id, lineId, entity, hint, lit, onResist, children 
   return (
     <span
       ref={setRef}
+      data-id={id}
       className={cx('tok t-val resist', lit && 'tok-lit', scene.busy && 'tok-wait')}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

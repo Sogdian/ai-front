@@ -40,6 +40,13 @@ button {
   color: inherit;
 }
 
+/* тёмные тонкие полосы прокрутки: при маленьком окне сцены код и консоль прокручиваются */
+html,
+.frame * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
 .app {
   min-height: 100%;
   display: flex;
@@ -129,7 +136,9 @@ button {
 /* ---------- рамка сцены ---------- */
 
 .frame {
+  position: relative;
   flex: 1;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   min-height: 640px;
@@ -170,6 +179,7 @@ button {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   border-right: 1px solid var(--line-soft);
 }
 
@@ -177,6 +187,8 @@ button {
 
 .code {
   flex: 1;
+  min-height: 0;
+  overflow: auto;
   padding: 24px 28px;
   font-family: var(--mono);
   font-size: 21px;
@@ -754,36 +766,44 @@ button {
   background: rgba(79, 195, 255, 0.03);
 }
 
-.obj .cell {
-  position: relative;
+/* область, которой пока нет: пустая рамка с подписью */
+.scope-idle {
+  border-color: rgba(89, 240, 160, 0.3);
+  background: none;
+  animation: none;
 }
 
-.obj .cell-name {
-  display: inline-block;
-  animation: popIn 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) both;
-}
-
-.obj-note {
-  margin: 2px 0 0;
-  color: var(--dim);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.cell-ix {
-  min-width: 1.1em;
+.scope-note {
+  margin: 0;
   color: var(--dim);
   font-size: 12px;
 }
 
-/* свойство переезжает на новое место: приподнято над остальными, едет поверх, а не сквозь */
-.cell-lift {
-  z-index: 3;
-  border-color: var(--blue);
-  background: rgba(6, 28, 42, 0.97);
-  box-shadow:
-    0 14px 28px rgba(0, 0, 0, 0.6),
-    0 0 18px rgba(79, 195, 255, 0.45);
+/* уголок окна сцены: потянуть — поменять размер */
+.frame-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    var(--line-bright) 45%,
+    var(--line-bright) 52%,
+    transparent 52%,
+    transparent 66%,
+    var(--line-bright) 66%,
+    var(--line-bright) 73%,
+    transparent 73%
+  );
+  opacity: 0.7;
+  touch-action: none;
+}
+
+.frame-grip:hover {
+  opacity: 1;
 }
 
 /* в ячейке лежит имя (key): синее, как все имена */

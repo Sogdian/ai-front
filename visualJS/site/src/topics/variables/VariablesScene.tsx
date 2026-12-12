@@ -4,6 +4,8 @@ import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
 import { cancelFlights, flyAlong, pulseAlong } from '../../kit/flight';
 import { Hint } from '../../kit/Hint';
+import { Frame } from '../../kit/Frame';
+import { nodeText, useTrace } from '../../kit/log';
 import { flash, shake, sleep, vibrate } from '../../kit/motion';
 import { ConsolePanel, Line, Meter, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { ResistValue } from '../../kit/ResistValue';
@@ -159,6 +161,25 @@ export function VariablesScene() {
     const el = consoleRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines]);
+
+  // Журнал: как менялись значения сцены.
+  useTrace('variables', {
+    busy,
+    calling,
+    active,
+    lit: [...lit],
+    selected,
+    tags: Object.fromEntries(Object.entries(tags).flatMap(([n, t]) => (t ? [[n, nodeText(t.node)]] : []))),
+    memory: {
+      'global.name': NAME,
+      'global.count': memCount,
+      'call.greet': frame,
+    },
+    code: { count },
+    console: lines.map((l) => (l.kind === 'sep' ? '---' : l.text)),
+    stats,
+    wiresOn,
+  });
 
   // ---------- мелкие помощники ----------
 
@@ -453,15 +474,19 @@ export function VariablesScene() {
 
   return (
     <SceneContext.Provider value={api}>
-      <main className="frame">
+      <Frame onEmptyClick={() => setSelected(null)}>
         <div className="toolbar">
           <span className="label">Нажимай на слова кода и на ячейки памяти · значения можно тянуть</span>
           <div className="toolbar-right">
             <span className={cx('status', busy && 'status-busy')}>{busy ? 'Выполняется' : 'Готово'}</span>
-            <button className="chip" onClick={reset}>
+            <button data-id="btn:reset" className="chip" onClick={reset}>
               Сброс
             </button>
-            <button className={cx('chip', wiresOn && 'chip-on')} onClick={() => setWiresOn((w) => !w)}>
+            <button
+              data-id="btn:wires"
+              className={cx('chip', wiresOn && 'chip-on')}
+              onClick={() => setWiresOn((w) => !w)}
+            >
               Связи
             </button>
           </div>
@@ -777,7 +802,7 @@ export function VariablesScene() {
             </section>
           </aside>
         </div>
-      </main>
+      </Frame>
 
       <Wires wires={wires} edgeId="panel:code" />
       <Hint info={hover} busy={busy} busyText={HINT.busy} />

@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { anchor } from './anchors';
 import { cx } from './cx';
+import { LineContext } from './lineContext';
+import { nodeText } from './log';
 import { hoverHandlers, useScene } from './scene';
 
 export type TokKind = 'kw' | 'name' | 'val' | 'punc' | 'builtin';
@@ -25,12 +27,16 @@ interface TokProps {
 /** Слово кода. С onActivate по нему можно кликнуть. */
 export function Tok({ kind, id, entity, hint, lit, selected, live, className, onActivate, children }: TokProps) {
   const scene = useScene();
+  const line = useContext(LineContext);
   const clickable = Boolean(onActivate);
+  // Для журнала: своё имя или «строка:слово».
+  const dataId = id ?? (line === null ? undefined : `L${line}:${nodeText(children).trim()}`);
   const blocked = scene.busy && !live;
 
   return (
     <span
       ref={id ? anchor(id) : undefined}
+      data-id={dataId}
       className={cx(
         'tok',
         `t-${kind}`,

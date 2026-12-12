@@ -12,8 +12,6 @@ interface CellProps {
   kind?: 'var' | 'const' | 'fn';
   /** name — в ячейке лежит имя (например, имя свойства в key): значение синее, а не оранжевое. */
   tone?: 'name';
-  /** Номер строки слева от имени (порядок свойств объекта). */
-  index?: number;
   /** Подсветка «сейчас работает». */
   active?: boolean;
   /** Выделено кликом. */
@@ -25,7 +23,7 @@ interface CellProps {
 
 /** Ячейка памяти: имя слева, значение справа. Без значения — пунктирная рамка. */
 export function Cell(props: CellProps) {
-  const { id, name, value, entity, hint, kind = 'var', tone, index, active, selected, live, onActivate } = props;
+  const { id, name, value, entity, hint, kind = 'var', tone, active, selected, live, onActivate } = props;
   const scene = useScene();
   const clickable = Boolean(onActivate);
   const blocked = scene.busy && !live;
@@ -34,6 +32,7 @@ export function Cell(props: CellProps) {
   return (
     <div
       ref={anchor(id)}
+      data-id={id}
       className={cx(
         'cell',
         `cell-${kind}`,
@@ -46,7 +45,6 @@ export function Cell(props: CellProps) {
       onClick={clickable && !blocked ? onActivate : undefined}
       {...hoverHandlers(scene, hint, entity, live)}
     >
-      {index !== undefined && <span className="cell-ix">{index}</span>}
       <span key={name} className="cell-name">
         {name}
       </span>
