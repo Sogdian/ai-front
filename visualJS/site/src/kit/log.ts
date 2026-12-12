@@ -100,17 +100,32 @@ export function useTrace(scope: string, snapshot: Record<string, unknown>): void
   });
 }
 
-/** Повторить клики из журнала с теми же паузами (speed > 1 — быстрее). Возвращает число кликов. */
+/** Записи, которые повторяются не кликом (шаги по залу, раскрытие предмета): тип → как повторить. */
+const replayers = new Map<string, (rec: LogRecord) => void>();
+
+/** Научить повтор записи своего типа. Возвращает отмену. */
+export function registerReplay(type: string, run: (rec: LogRecord) => void): () => void {
+  replayers.set(type, run);
+  return () => {
+    if (replayers.get(type) === run) replayers.delete(type);
+  };
+}
+
+/** Повторить клики (и записи из registerReplay) с теми же паузами (speed > 1 — быстрее). Возвращает число шагов. */
 async function replay(records: LogRecord[], speed = 1): Promise<number> {
-  const clicks = records.filter((r) => r.type === 'click');
-  log('replay', { clicks: clicks.length, speed });
-  let last = clicks[0]?.t ?? 0;
-  for (const rec of clicks) {
+  const steps = records.filter((r) => r.type === 'click' || replayers.has(r.type));
+  log('replay', { steps: steps.length, speed });
+  let last = steps[0]?.t ?? 0;
+  for (const rec of steps) {
     await new Promise((resolve) => setTimeout(resolve, Math.max(0, (rec.t - last) / speed)));
     last = rec.t;
+    if (rec.type !== 'click') {
+      replayers.get(rec.type)?.(rec);
+      continue;
+    }
     const id = typeof rec.id === 'string' ? rec.id : null;
     const el = id ? document.querySelector(`[data-id="${CSS.escape(id)}"]`) : document.body;
     el?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
   }
-  return clicks.length;
+  return steps.length;
 }

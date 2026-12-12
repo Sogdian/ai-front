@@ -27,7 +27,7 @@ export function Line({ n, active, note, children }: { n: number; active: boolean
   return (
     <div ref={anchor(`line:${n}`)} className={cx('line', active && 'line-on')}>
       <span className="ln">{n}</span>
-      <span className="src">
+      <span ref={anchor(`src:${n}`)} className="src">
         <LineContext.Provider value={n}>{children}</LineContext.Provider>
       </span>
       {note && (

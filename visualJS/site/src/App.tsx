@@ -1,25 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { cx } from './kit/cx';
-import { log } from './kit/log';
+import { registerReplay } from './kit/log';
 import { shake } from './kit/motion';
 import { getSpeed, parseSpeed, setSpeed, SPEED_MAX, SPEED_MIN } from './kit/speed';
 import { setSoundEnabled } from './kit/sfx';
-import { topics } from './topics';
+import { Hall, type HallApi } from './space/Hall';
+import { Overlay } from './space/Overlay';
 
 export function App() {
-  const [topicId, setTopicId] = useState(topics[0].id);
   const [sound, setSound] = useState(true);
   const [speedText, setSpeedText] = useState(() => String(getSpeed()));
   const speedRef = useRef<HTMLInputElement | null>(null);
-  const topic = topics.find((t) => t.id === topicId) ?? topics[0];
-  const Scene = topic.Scene;
+  /** Какой предмет раскрыт на весь экран. */
+  const [openId, setOpenId] = useState<string | null>(null);
+  const hallApi = useRef<HallApi | null>(null);
+  const closeOverlay = useRef<(() => void) | null>(null);
 
-  const loggedTopic = useRef<string | null>(null);
-  useEffect(() => {
-    if (loggedTopic.current === topicId) return;
-    loggedTopic.current = topicId;
-    log('topic', { id: topicId });
-  }, [topicId]);
+  // Повтор по журналу: раскрыть предмет, свернуть по Esc.
+  useEffect(
+    () =>
+      registerReplay('exhibit', (rec) => {
+        if (rec.action === 'open' && typeof rec.id === 'string') hallApi.current?.open(rec.id);
+        if (rec.action === 'close') closeOverlay.current?.();
+      }),
+    [],
+  );
 
   /** Enter: применить скорость. Не число или вне границ — поле дрожит, остаётся прежнее значение. */
   const applySpeed = () => {
@@ -44,20 +49,7 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <div className="logo">JS PLAYBOOK</div>
-        <nav className="tabs">
-          {topics.map((t) => (
-            <button
-              key={t.id}
-              data-id={`tab:${t.id}`}
-              className={cx('tab', t.id === topicId && 'tab-on')}
-              disabled={!t.Scene}
-              title={t.Scene ? undefined : 'Скоро'}
-              onClick={() => setTopicId(t.id)}
-            >
-              {t.title}
-            </button>
-          ))}
-        </nav>
+        <div className="topbar-fill" />
         <label className="speed" title={`Скорость движений: 1 — обычная, 2 — вдвое быстрее, 0.5 — вдвое медленнее (от ${SPEED_MIN} до ${SPEED_MAX}). Enter — применить`}>
           Скорость
           <input
@@ -80,7 +72,19 @@ export function App() {
           Звук
         </button>
       </header>
-      {Scene && <Scene key={topic.id} />}
+      <Hall apiRef={hallApi} onOpened={setOpenId} />
+      {openId && (
+        <Overlay
+          key={openId}
+          id={openId}
+          hallApi={hallApi}
+          closeRef={closeOverlay}
+          onClosed={() => {
+            setOpenId(null);
+            hallApi.current?.close();
+          }}
+        />
+      )}
     </div>
   );
 }

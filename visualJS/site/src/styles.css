@@ -15,6 +15,7 @@
   --dim: #5f8aa1;
   --mono: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
   --sans: 'Segoe UI', system-ui, sans-serif;
+  --topbar: 60px;
 }
 
 * {
@@ -48,20 +49,112 @@ html,
 }
 
 .app {
-  min-height: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 0 24px 20px;
 }
 
 /* ---------- шапка ---------- */
 
 .topbar {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 18px;
-  height: 60px;
+  height: var(--topbar);
+  padding: 0 24px;
+}
+
+.topbar-fill {
+  flex: 1;
+}
+
+/* ---------- зал ---------- */
+
+.hall {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--line-soft);
+}
+
+.hall-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.hall-hint {
+  position: absolute;
+  z-index: 2;
+  display: none;
+  padding: 6px 10px;
+  border: 1px solid var(--line-bright);
+  border-radius: 3px;
+  background: rgba(2, 12, 20, 0.94);
+  box-shadow: 0 0 14px rgba(62, 197, 255, 0.2);
+  color: #dff3ff;
+  font-size: 12.5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hall-hint-on {
+  display: block;
+}
+
+.hall-help,
+.overlay-help {
+  position: absolute;
+  margin: 0;
+  color: var(--dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.hall-help {
+  left: 24px;
+  bottom: 16px;
+}
+
+/* раскрытый предмет: окно примера на весь экран под шапкой */
+.overlay {
+  position: fixed;
+  top: var(--topbar);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 24px 30px;
+}
+
+/* размытие — у отдельного слоя: у предка оно сбило бы координаты проводов и полётов */
+.overlay-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 10, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.overlay .frame {
+  min-height: 0;
+  background-color: #02070b;
+}
+
+.overlay-help {
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  text-align: center;
 }
 
 .logo {
@@ -73,13 +166,6 @@ html,
   white-space: nowrap;
 }
 
-.tabs {
-  display: flex;
-  gap: 4px;
-  margin-left: auto;
-}
-
-.tab,
 .chip {
   padding: 7px 12px;
   white-space: nowrap;
@@ -132,23 +218,16 @@ html,
   box-shadow: 0 0 8px rgba(62, 197, 255, 0.25);
 }
 
-.tab:hover:not(:disabled),
 .chip:hover {
   color: #fff;
 }
 
-.tab-on,
 .chip-on {
   color: #fff;
   border-color: var(--line-bright);
   box-shadow:
     inset 0 0 12px rgba(62, 197, 255, 0.22),
     0 0 8px rgba(62, 197, 255, 0.15);
-}
-
-.tab:disabled {
-  opacity: 0.3;
-  cursor: default;
 }
 
 .label {
@@ -875,10 +954,6 @@ html,
 @media (max-width: 1200px) {
   .logo {
     letter-spacing: 0.25em;
-  }
-
-  .tab {
-    padding: 7px 8px;
   }
 
   .code {

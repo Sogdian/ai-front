@@ -162,6 +162,15 @@ export function VariablesScene() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines]);
 
+  // Окно свернули посреди выполнения: шаги и полёты останавливаются.
+  useEffect(
+    () => () => {
+      gen.current += 1;
+      cancelFlights();
+    },
+    [],
+  );
+
   // Журнал: как менялись значения сцены.
   useTrace('variables', {
     busy,
