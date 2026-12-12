@@ -10,6 +10,7 @@ import { flash, sleep } from '../../kit/motion';
 import { ConsolePanel, Line, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { roundedPath, wirePath, type Pt } from '../../kit/routes';
 import { SceneContext, type HoverInfo, type SceneApi } from '../../kit/scene';
+import { useScope } from '../../kit/scope';
 import { sfx } from '../../kit/sfx';
 import { Tok } from '../../kit/Tok';
 import { Wires, type WireSpec } from '../../kit/Wires';
@@ -147,8 +148,9 @@ export function ForInExample({ config }: { config: ForInConfig }) {
   const lineId = useRef(0);
   const consoleRef = useRef<HTMLDivElement | null>(null);
   const busy = task !== null;
+  const { active: inFront } = useScope();
 
-  // Окно свернули посреди выполнения: шаги и полёты останавливаются.
+  // Сцену убрали посреди выполнения: шаги и полёты останавливаются.
   useEffect(
     () => () => {
       gen.current += 1;
@@ -156,6 +158,12 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     },
     [],
   );
+
+  // Предмет ушёл от зрителя посреди выполнения: остановить (координаты считаются только у предмета перед зрителем).
+  useEffect(() => {
+    if (!inFront && taskRef.current) stop();
+    // stop пересоздаётся на каждой отрисовке; важна только смена inFront.
+  }, [inFront]);
 
   useEffect(() => {
     const el = consoleRef.current;

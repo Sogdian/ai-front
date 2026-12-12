@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { HoverInfo } from './scene';
+import { useScope } from './scope';
 
 interface HintProps {
   info: HoverInfo | null;
@@ -12,6 +14,7 @@ const EDGE = 8;
 
 /** Подсказка над словом или ячейкой, на которую наведён указатель. У края окна сдвигается внутрь. */
 export function Hint({ info, busy, busyText }: HintProps) {
+  const { active } = useScope();
   const ref = useRef<HTMLDivElement | null>(null);
 
   useLayoutEffect(() => {
@@ -23,11 +26,13 @@ export function Hint({ info, busy, busyText }: HintProps) {
     el.style.left = `${left}px`;
   });
 
-  if (!info) return null;
+  if (!info || !active) return null;
   const r = info.rect;
-  return (
+  // Поверх страницы (в body), как и связи: внутри наклонённого предмета координаты сбились бы.
+  return createPortal(
     <div ref={ref} className="hint" style={{ left: r.left + r.width / 2, top: r.top - 12 }}>
       {busy && !info.live ? busyText : info.hint}
-    </div>
+    </div>,
+    document.body,
   );
 }

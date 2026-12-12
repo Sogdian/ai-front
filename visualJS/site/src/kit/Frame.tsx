@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { log } from './log';
+import { useScope } from './scope';
 
-const STORAGE_KEY = 'jsplaybook.frame';
+/** Размер окна хранится отдельно для каждого предмета мира. */
+const storageKey = (scope: string) => `jsplaybook.frame.${scope}`;
 const MIN_W = 720;
 const MIN_H = 480;
 
@@ -13,9 +15,9 @@ interface Size {
   h: number;
 }
 
-function loadSize(): Size | null {
+function loadSize(key: string): Size | null {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    const v: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
     if (v && typeof v === 'object' && 'w' in v && 'h' in v && typeof v.w === 'number' && typeof v.h === 'number') {
       return { w: v.w, h: v.h };
     }
@@ -37,8 +39,9 @@ interface DragState {
  * Клик по пустому месту страницы вызывает onEmptyClick (сцена снимает выделение).
  */
 export function Frame({ children, onEmptyClick }: { children: ReactNode; onEmptyClick: () => void }) {
+  const scope = useScope();
   const ref = useRef<HTMLElement | null>(null);
-  const [size, setSize] = useState<Size | null>(loadSize);
+  const [size, setSize] = useState<Size | null>(() => loadSize(storageKey(scope.id)));
   const sizeRef = useRef(size);
   const drag = useRef<DragState | null>(null);
   const emptyRef = useRef(onEmptyClick);
@@ -86,8 +89,8 @@ export function Frame({ children, onEmptyClick }: { children: ReactNode; onEmpty
     drag.current = null;
     const s = sizeRef.current;
     if (!s) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-    log('frame', { w: s.w, h: s.h });
+    localStorage.setItem(storageKey(scope.id), JSON.stringify(s));
+    log('frame', { scope: scope.id, w: s.w, h: s.h });
   };
 
   return (

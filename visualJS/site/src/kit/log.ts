@@ -61,17 +61,15 @@ function describe(target: EventTarget | null): string {
 
 /** Записывать каждый клик: data-id ближайшего элемента или описание пустого места. Вызвать один раз. */
 export function installClickLog(): void {
-  log('session', {
-    session: SESSION,
-    viewport: [window.innerWidth, window.innerHeight],
-    frame: localStorage.getItem('jsplaybook.frame'),
-  });
+  log('session', { session: SESSION, viewport: [window.innerWidth, window.innerHeight] });
   document.addEventListener(
     'click',
     (e) => {
       const el = e.target instanceof Element ? e.target.closest('[data-id]') : null;
       const id = el?.getAttribute('data-id') ?? null;
-      log('click', id ? { id } : { id: null, target: describe(e.target), x: e.clientX, y: e.clientY });
+      // Предмет мира: одинаковые data-id есть у каждого предмета.
+      const scope = el?.closest('[data-scope]')?.getAttribute('data-scope') ?? undefined;
+      log('click', id ? { id, scope } : { id: null, target: describe(e.target), x: e.clientX, y: e.clientY });
     },
     true,
   );
@@ -124,7 +122,8 @@ async function replay(records: LogRecord[], speed = 1): Promise<number> {
       continue;
     }
     const id = typeof rec.id === 'string' ? rec.id : null;
-    const el = id ? document.querySelector(`[data-id="${CSS.escape(id)}"]`) : document.body;
+    const scope = typeof rec.scope === 'string' ? `[data-scope="${CSS.escape(rec.scope)}"] ` : '';
+    const el = id ? document.querySelector(`${scope}[data-id="${CSS.escape(id)}"]`) : document.body;
     el?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
   }
   return steps.length;

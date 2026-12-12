@@ -11,6 +11,7 @@ import { ConsolePanel, Line, Meter, N, V, tag, type ConsoleLine, type TagState, 
 import { ResistValue } from '../../kit/ResistValue';
 import { mid, roundedPath, wirePath, type Pt } from '../../kit/routes';
 import { SceneContext, type HoverInfo, type SceneApi } from '../../kit/scene';
+import { useScope } from '../../kit/scope';
 import { ScrubValue } from '../../kit/ScrubValue';
 import { sfx } from '../../kit/sfx';
 import { Tok } from '../../kit/Tok';
@@ -162,7 +163,7 @@ export function VariablesScene() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines]);
 
-  // Окно свернули посреди выполнения: шаги и полёты останавливаются.
+  // Сцену убрали посреди выполнения: шаги и полёты останавливаются.
   useEffect(
     () => () => {
       gen.current += 1;
@@ -170,6 +171,13 @@ export function VariablesScene() {
     },
     [],
   );
+
+  // Предмет ушёл от зрителя посреди выполнения: остановить (координаты считаются только у предмета перед зрителем).
+  const { active: inFront } = useScope();
+  useEffect(() => {
+    if (!inFront && taskRef.current) stopCall();
+    // stopCall пересоздаётся на каждой отрисовке; важна только смена inFront.
+  }, [inFront]);
 
   // Журнал: как менялись значения сцены.
   useTrace('variables', {

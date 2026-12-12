@@ -69,47 +69,138 @@ html,
   flex: 1;
 }
 
-/* ---------- зал ---------- */
+/* ---------- мир ---------- */
 
-.hall {
+.world {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
   border-top: 1px solid var(--line-soft);
+  cursor: grab;
+  user-select: none;
 }
 
-.hall-canvas {
+.world-drag {
+  cursor: grabbing;
+}
+
+/* пол: крупная сетка; поля по краям — чтобы крайний предмет можно было поставить в центр */
+.plane {
+  display: flex;
+  align-items: flex-start;
+  gap: 220px;
+  width: max-content;
+  padding: 50vh 50vw;
+  background:
+    linear-gradient(rgba(62, 197, 255, 0.05) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(62, 197, 255, 0.05) 1px, transparent 1px) 0 0 / 64px 64px,
+    var(--bg);
+}
+
+/* раздел учебника — область на полу */
+.zone {
+  padding: 30px 90px 90px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: rgba(62, 197, 255, 0.025);
+}
+
+.zone-head {
+  margin-bottom: 26px;
+}
+
+.zone-title {
+  margin: 0;
+  color: #eaf7ff;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-shadow: 0 0 14px rgba(62, 197, 255, 0.35);
+}
+
+.zone-sub {
+  margin: 4px 0 0;
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.zone-topics {
+  display: flex;
+  gap: 160px;
+}
+
+.topic-title {
+  margin: 0 0 18px;
+  color: var(--blue);
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.topic-items {
+  display: flex;
+  gap: 140px;
+}
+
+/* предмет: раскрытый пример — объёмная плита */
+.item {
+  position: relative;
+  cursor: auto;
+  user-select: text;
+}
+
+.item-body {
+  position: relative;
+  border-radius: 5px;
+  /* толщина плиты вниз-вправо и тень на полу */
+  box-shadow:
+    1px 1px 0 #15384d,
+    2px 2px 0 #133449,
+    3px 3px 0 #123145,
+    4px 4px 0 #112e41,
+    5px 5px 0 #102b3d,
+    6px 6px 0 #0f2839,
+    7px 7px 0 #0e2535,
+    8px 8px 0 #0d2231,
+    9px 9px 0 #0c1f2d,
+    10px 10px 0 #0b1c29,
+    11px 11px 0 #0a1a26,
+    12px 12px 0 #091722,
+    40px 46px 60px rgba(0, 0, 0, 0.75);
+}
+
+.item .frame {
+  width: var(--item-w);
+  height: var(--item-h);
+  min-height: 0;
+  flex: none;
+  background-color: #02070b;
+}
+
+.item-catch {
   position: absolute;
   inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
+  z-index: 5;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: box-shadow 0.2s;
 }
 
-.hall-hint {
-  position: absolute;
-  z-index: 2;
-  display: none;
-  padding: 6px 10px;
-  border: 1px solid var(--line-bright);
-  border-radius: 3px;
-  background: rgba(2, 12, 20, 0.94);
-  box-shadow: 0 0 14px rgba(62, 197, 255, 0.2);
-  color: #dff3ff;
-  font-size: 12.5px;
-  white-space: nowrap;
-  pointer-events: none;
+.item-catch:hover {
+  box-shadow:
+    inset 0 0 0 2px var(--line-bright),
+    0 0 30px rgba(62, 197, 255, 0.25);
 }
 
-.hall-hint-on {
-  display: block;
-}
-
-.hall-help,
-.overlay-help {
-  position: absolute;
+.world-help {
+  position: fixed;
+  left: 24px;
+  bottom: 14px;
   margin: 0;
   color: var(--dim);
   font-size: 10.5px;
@@ -117,44 +208,6 @@ html,
   letter-spacing: 0.16em;
   text-transform: uppercase;
   pointer-events: none;
-}
-
-.hall-help {
-  left: 24px;
-  bottom: 16px;
-}
-
-/* раскрытый предмет: окно примера на весь экран под шапкой */
-.overlay {
-  position: fixed;
-  top: var(--topbar);
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  padding: 14px 24px 30px;
-}
-
-/* размытие — у отдельного слоя: у предка оно сбило бы координаты проводов и полётов */
-.overlay-bg {
-  position: absolute;
-  inset: 0;
-  background: rgba(2, 6, 10, 0.6);
-  backdrop-filter: blur(4px);
-}
-
-.overlay .frame {
-  min-height: 0;
-  background-color: #02070b;
-}
-
-.overlay-help {
-  left: 0;
-  right: 0;
-  bottom: 9px;
-  text-align: center;
 }
 
 .logo {
@@ -200,8 +253,22 @@ html,
   text-transform: uppercase;
 }
 
+.speed-btn {
+  min-width: 30px;
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.speed-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .speed-input {
-  width: 52px;
+  width: 46px;
   padding: 5px 6px;
   border: 1px solid var(--line);
   border-radius: 3px;

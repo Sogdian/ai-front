@@ -1,6 +1,8 @@
 import { useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { rectOf } from './anchors';
 import { wirePath, type Wire } from './routes';
+import { useScope } from './scope';
 
 export interface WireSpec {
   from: string;
@@ -13,12 +15,21 @@ interface WireView extends Wire {
   color: string;
 }
 
-/** Светящиеся связи «слово кода → ячейка памяти» (путь — см. wirePath). */
+/**
+ * Светящиеся связи «слово кода → ячейка памяти» (путь — см. wirePath).
+ * Рисуются поверх страницы (в body): предмет мира может быть наклонён, и координаты внутри него сбились бы.
+ * У предмета, который не перед зрителем, связей нет.
+ */
 export function Wires({ wires, edgeId }: { wires: WireSpec[]; edgeId: string }) {
+  const { active } = useScope();
   const [views, setViews] = useState<WireView[]>([]);
 
   useLayoutEffect(() => {
     const compute = () => {
+      if (!active) {
+        setViews([]);
+        return;
+      }
       const edge = rectOf(edgeId);
       const next: WireView[] = [];
       for (const w of wires) {
@@ -37,11 +48,11 @@ export function Wires({ wires, edgeId }: { wires: WireSpec[]; edgeId: string }) 
       window.removeEventListener('resize', compute);
       window.removeEventListener('scroll', compute, true);
     };
-  }, [wires, edgeId]);
+  }, [wires, edgeId, active]);
 
   if (views.length === 0) return null;
 
-  return (
+  return createPortal(
     <svg className="wires">
       {views.map((v) => (
         <g key={v.key} style={{ color: v.color, filter: `drop-shadow(0 0 3px ${v.color})` }}>
@@ -50,6 +61,7 @@ export function Wires({ wires, edgeId }: { wires: WireSpec[]; edgeId: string }) 
           <circle cx={v.b[0]} cy={v.b[1]} r={3.5} fill="currentColor" />
         </g>
       ))}
-    </svg>
+    </svg>,
+    document.body,
   );
 }

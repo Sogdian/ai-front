@@ -1,32 +1,40 @@
 // Скорость движений сцены: паузы между шагами, полёты значений, огоньки по проводам.
-// 1 — обычная, 2 — вдвое быстрее, 0.5 — вдвое медленнее. Хранится в localStorage.
+// Уровень: 0 — обычная, каждый шаг «+» ускоряет в √2 раз, «−» замедляет:
+// +2 — вдвое быстрее, −2 — вдвое медленнее. Хранится в localStorage.
 import { log } from './log';
 
-const STORAGE_KEY = 'jsplaybook.speed';
-export const SPEED_MIN = 0.1;
-export const SPEED_MAX = 10;
+const STORAGE_KEY = 'jsplaybook.speedLevel';
+export const LEVEL_MIN = -6;
+export const LEVEL_MAX = 6;
+
+const valid = (v: number) => Number.isInteger(v) && v >= LEVEL_MIN && v <= LEVEL_MAX;
 
 function load(): number {
-  const v = Number(localStorage.getItem(STORAGE_KEY));
-  return Number.isFinite(v) && v >= SPEED_MIN && v <= SPEED_MAX ? v : 1;
+  const v = Number(localStorage.getItem(STORAGE_KEY) ?? 0);
+  return valid(v) ? v : 0;
 }
 
-let speed = load();
+let level = load();
 
-export const getSpeed = (): number => speed;
+export const getLevel = (): number => level;
+
+/** Во сколько раз быстрее обычного. */
+export const getSpeed = (): number => 2 ** (level / 2);
 
 /** Длительность с учётом скорости. */
-export const scaled = (ms: number): number => ms / speed;
+export const scaled = (ms: number): number => ms / getSpeed();
 
-/** Разобрать ввод («0,5», «2», «1.5»). Вне границ или не число — null. */
-export function parseSpeed(text: string): number | null {
-  const v = Number(text.trim().replace(',', '.'));
-  if (!Number.isFinite(v) || v < SPEED_MIN || v > SPEED_MAX) return null;
-  return v;
+/** Уровень так, как он стоит в поле: +2, 0, −2. */
+export const levelText = (v: number): string => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0');
+
+/** Разобрать ввод («2», «+2», «-2», «−2»). Не целое или вне границ — null. */
+export function parseLevel(text: string): number | null {
+  const v = Number(text.trim().replace('−', '-'));
+  return text.trim() !== '' && valid(v) ? v : null;
 }
 
-export function setSpeed(v: number): void {
-  speed = v;
-  localStorage.setItem(STORAGE_KEY, String(v));
-  log('speed', { value: v });
+export function setLevel(v: number): void {
+  level = Math.min(LEVEL_MAX, Math.max(LEVEL_MIN, Math.round(v)));
+  localStorage.setItem(STORAGE_KEY, String(level));
+  log('speed', { level, factor: Math.round(getSpeed() * 100) / 100 });
 }
