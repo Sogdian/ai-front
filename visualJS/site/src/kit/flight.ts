@@ -1,4 +1,5 @@
 import { samplePath } from './routes';
+import { scaled } from './speed';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -44,7 +45,7 @@ export function flyAlong({
     };
   });
 
-  const animation = el.animate(frames, { duration, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+  const animation = el.animate(frames, { duration: scaled(duration), easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
   running.add(animation);
   const remove = () => {
     running.delete(animation);
@@ -84,15 +85,15 @@ export function pulseAlong({
   const frames: Keyframe[] = points.map(([x, y]) => ({ transform: `translate(${x - 5}px, ${y - 5}px)` }));
 
   path.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], {
-    duration: duration + 200,
+    duration: scaled(duration + 200),
     fill: 'forwards',
   });
-  const animation = dot.animate(frames, { duration, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  const animation = dot.animate(frames, { duration: scaled(duration), easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
   running.add(animation);
   const remove = () => {
     running.delete(animation);
     dot.remove();
-    setTimeout(() => svg.remove(), 220);
+    setTimeout(() => svg.remove(), scaled(220));
   };
   return animation.finished.then(remove, remove);
 }

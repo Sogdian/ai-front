@@ -6,7 +6,7 @@ const MIN_W = 720;
 const MIN_H = 480;
 
 /** Что считается нажимаемым: клик мимо всего этого снимает выделение. */
-const CLICKABLE = '.tok-click, .cell-click, .resist, .scrub, button, .frame-grip';
+const CLICKABLE = '.tok-click, .cell-click, .resist, .scrub, button, input, label, .frame-grip';
 
 interface Size {
   w: number;
