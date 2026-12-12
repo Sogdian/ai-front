@@ -390,6 +390,22 @@ button {
   animation: popIn 0.32s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 
+.tag-name {
+  border-color: rgba(79, 195, 255, 0.42);
+  background: rgba(79, 195, 255, 0.07);
+  box-shadow: 0 0 12px rgba(79, 195, 255, 0.12);
+  color: var(--blue);
+}
+
+.tag-note {
+  border-color: rgba(89, 240, 160, 0.42);
+  background: rgba(89, 240, 160, 0.06);
+  box-shadow: 0 0 12px rgba(89, 240, 160, 0.12);
+  color: var(--green);
+  font-family: var(--sans);
+  font-size: 13px;
+}
+
 /* ---------- консоль ---------- */
 
 .console {
@@ -724,6 +740,83 @@ button {
   transform: translate(-50%, -100%);
   pointer-events: none;
   animation: hintIn 0.15s ease-out both;
+}
+
+/* ---------- объект в памяти (тема for..in) ---------- */
+
+.obj {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed rgba(79, 195, 255, 0.55);
+  border-radius: 8px;
+  background: rgba(79, 195, 255, 0.03);
+}
+
+.obj .cell {
+  position: relative;
+}
+
+.obj .cell-name {
+  display: inline-block;
+  animation: popIn 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.obj-note {
+  margin: 2px 0 0;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cell-ix {
+  min-width: 1.1em;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+/* свойство переезжает на новое место: приподнято над остальными, едет поверх, а не сквозь */
+.cell-lift {
+  z-index: 3;
+  border-color: var(--blue);
+  background: rgba(6, 28, 42, 0.97);
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(79, 195, 255, 0.45);
+}
+
+/* в ячейке лежит имя (key): синее, как все имена */
+.val-name {
+  background: rgba(79, 195, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(79, 195, 255, 0.35);
+  color: var(--blue);
+}
+
+.flyer-name {
+  border-color: var(--blue);
+  background: rgba(4, 22, 36, 0.95);
+  box-shadow: 0 0 18px rgba(79, 195, 255, 0.6);
+  color: #8fdcff;
+}
+
+.pulse-path.pulse-name {
+  stroke: var(--blue);
+  filter: drop-shadow(0 0 3px var(--blue));
+}
+
+.pulse-dot.pulse-name {
+  background: #bfeaff;
+  box-shadow: 0 0 10px 3px rgba(79, 195, 255, 0.8);
+}
+
+/* черта между запусками в консоли */
+.cl-sep {
+  height: 0;
+  margin: 6px 0;
+  padding: 0;
+  border-left: none;
+  border-top: 1px dashed var(--line-soft);
 }
 
 /* ---------- узкий экран ---------- */

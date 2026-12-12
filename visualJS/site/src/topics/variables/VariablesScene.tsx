@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { anchor, getAnchor, rectOf } from '../../kit/anchors';
 import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
 import { cancelFlights, flyAlong, pulseAlong } from '../../kit/flight';
 import { Hint } from '../../kit/Hint';
 import { flash, shake, sleep, vibrate } from '../../kit/motion';
+import { ConsolePanel, Line, Meter, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { ResistValue } from '../../kit/ResistValue';
 import { mid, roundedPath, wirePath, type Pt } from '../../kit/routes';
 import { SceneContext, type HoverInfo, type SceneApi } from '../../kit/scene';
@@ -66,20 +67,6 @@ interface Frame {
   closing?: boolean;
 }
 
-interface ConsoleLine {
-  id: number;
-  text: string;
-  kind: 'out' | 'err';
-  live?: boolean;
-}
-
-interface TagState {
-  node: ReactNode;
-  key: number;
-}
-
-type Tags = Partial<Record<number, TagState>>;
-
 interface Stats {
   calls: number;
   writes: number;
@@ -92,11 +79,6 @@ type Task = 'call' | 'other';
 const CANCEL = Symbol('cancel');
 const ZERO: Stats = { calls: 0, writes: 0, errors: 0 };
 
-let tagKey = 0;
-const tag = (node: ReactNode): TagState => ({ node, key: ++tagKey });
-
-const N = ({ children }: { children: ReactNode }) => <span className="t-name">{children}</span>;
-const V = ({ children }: { children: ReactNode }) => <span className="t-val-plain">{children}</span>;
 const resultTag = (text: string) =>
   tag(
     <>
@@ -705,19 +687,7 @@ export function VariablesScene() {
               </Line>
             </div>
 
-            <div className="console" ref={consoleRef}>
-              <h3 className="label">Консоль</h3>
-              {lines.map((l) => (
-                <div key={l.id} className={cx('cl', `cl-${l.kind}`, l.live && 'cl-live')}>
-                  <span className="pfx">{l.kind === 'err' ? '✕' : '›'}</span>
-                  <span key={l.text}>{l.text}</span>
-                </div>
-              ))}
-              <div className="cl cl-caret" ref={anchor('console:end')}>
-                <span className="pfx">›</span>
-                <span className="caret" />
-              </div>
-            </div>
+            <ConsolePanel lines={lines} boxRef={consoleRef} />
           </div>
 
           <aside className="side">
@@ -812,30 +782,5 @@ export function VariablesScene() {
       <Wires wires={wires} edgeId="panel:code" />
       <Hint info={hover} busy={busy} busyText={HINT.busy} />
     </SceneContext.Provider>
-  );
-}
-
-function Line({ n, active, note, children }: { n: number; active: boolean; note?: TagState; children?: ReactNode }) {
-  return (
-    <div ref={anchor(`line:${n}`)} className={cx('line', active && 'line-on')}>
-      <span className="ln">{n}</span>
-      <span className="src">{children}</span>
-      {note && (
-        <span key={note.key} ref={anchor(`tag:${n}`)} className="tag">
-          {note.node}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function Meter({ label, value, danger }: { label: string; value: number; danger?: boolean }) {
-  return (
-    <div className={cx('meter', danger && value > 0 && 'meter-danger')}>
-      <span className="label">{label}</span>
-      <span key={value} className="meter-num">
-        {value}
-      </span>
-    </div>
   );
 }

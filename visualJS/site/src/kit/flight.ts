@@ -10,12 +10,25 @@ export function cancelFlights(): void {
   for (const animation of [...running]) animation.cancel();
 }
 
+/** Цвет летящего: значения оранжевые, имена (например, имя свойства) синие. */
+export type Tone = 'value' | 'name';
+
 /** Копия значения едет по пути d (путь прокладывает сцена — по свободным местам). */
-export function flyAlong({ d, text, duration = 750 }: { d: string; text: string; duration?: number }): Promise<void> {
+export function flyAlong({
+  d,
+  text,
+  duration = 750,
+  tone = 'value',
+}: {
+  d: string;
+  text: string;
+  duration?: number;
+  tone?: Tone;
+}): Promise<void> {
   if (!d) return Promise.resolve();
 
   const el = document.createElement('div');
-  el.className = 'flyer';
+  el.className = tone === 'name' ? 'flyer flyer-name' : 'flyer';
   el.textContent = text;
   document.body.appendChild(el);
   const w = el.offsetWidth;
@@ -45,10 +58,12 @@ export function pulseAlong({
   d,
   reverse = false,
   duration = 560,
+  tone = 'value',
 }: {
   d: string;
   reverse?: boolean;
   duration?: number;
+  tone?: Tone;
 }): Promise<void> {
   if (!d) return Promise.resolve();
 
@@ -56,12 +71,12 @@ export function pulseAlong({
   svg.setAttribute('class', 'flight-layer');
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('d', d);
-  path.setAttribute('class', 'pulse-path');
+  path.setAttribute('class', tone === 'name' ? 'pulse-path pulse-name' : 'pulse-path');
   svg.appendChild(path);
   document.body.appendChild(svg);
 
   const dot = document.createElement('div');
-  dot.className = 'pulse-dot';
+  dot.className = tone === 'name' ? 'pulse-dot pulse-name' : 'pulse-dot';
   document.body.appendChild(dot);
 
   const points = samplePath(d, 40);
