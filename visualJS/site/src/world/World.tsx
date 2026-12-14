@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { setActiveScope } from '../kit/anchors';
 import { cx } from '../kit/cx';
 import { log, registerReplay } from '../kit/log';
 import { ScopeContext } from '../kit/scope';
@@ -8,8 +7,9 @@ import { allItems, zones, type Exhibit } from './exhibits';
 
 // Холст, как в Figma: разделы учебника — области, в них предметы-примеры. Сам по себе холст не двигается:
 // перетащил — так и осталось. Тянуть фон или колесо — двигаться; Ctrl + «+» / «−» и Ctrl + колесо — масштаб.
-// По умолчанию все предметы свёрнуты: видна первая строка кода. Клик по свёрнутому — раскрыть;
-// раскрыт один предмет за раз, он и работает. Обратно — кнопкой «В основное пространство» в окне примера.
+// По умолчанию все предметы свёрнуты: видна первая строка кода. Клик по свёрнутому — раскрыть; раскрытых
+// может быть сколько угодно, работают все. Свернуть — кнопкой «В основное пространство» в окне примера
+// или кликом по названию темы (сворачивает все её примеры). ← → — к соседнему предмету.
 
 const CAMERA_KEY = 'jsplaybook.world.camera';
 const Z_MIN = 0.1;
@@ -99,11 +99,13 @@ export function World() {
   const zoomLabel = useRef<HTMLSpanElement | null>(null);
   const items = useRef(new Map<string, HTMLDivElement>());
   const cam = useRef<Camera>(loadCamera() ?? { x: 0, y: 0, z: 1 });
-  /** Какой предмет раскрыт. По умолчанию — никакой. */
-  const [open, setOpen] = useState<string | null>(null);
-  const openRef = useRef<string | null>(null);
+  /** Какие предметы раскрыты. По умолчанию — никакие. */
+  const [open, setOpen] = useState<string[]>([]);
+  const openRef = useRef<string[]>([]);
+  /** Предмет, от которого ← → ищут соседа: последний раскрытый или тот, к которому перешли. */
+  const focus = useRef<string | null>(null);
   /** Где был предмет до раскрытия или сворачивания: после него холст сдвигается, чтобы предмет остался на месте. */
-  const anchor = useRef<{ id: string; left: number; top: number } | null>(null);
+  const anchor = useRef<{ id: string; left: number; top: number; show: boolean } | null>(null);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
   const glide = useRef(0);
@@ -182,14 +184,17 @@ export function World() {
     return { left: r.left - w.left, top: r.top - w.top, width: r.width, height: r.height };
   };
 
-  /** Раскрытый пример виден не целиком — подвинуть холст, чтобы был виден (масштаб не меняется). */
-  const reveal = (id: string) => {
+  /**
+   * Подвинуть холст к предмету (масштаб не меняется): по середине экрана, а если не влезает — от левого верхнего угла.
+   * onlyIfHidden — не двигать, если предмет и так виден целиком.
+   */
+  const showItem = (id: string, onlyIfHidden: boolean) => {
     const world = worldRef.current;
     const b = boxOf(id);
     if (!world || !b) return;
     const axis = (start: number, size: number, view: number) => {
       if (size > view - 2 * MARGIN) return MARGIN - start;
-      if (start >= MARGIN && start + size <= view - MARGIN) return 0;
+      if (onlyIfHidden && start >= MARGIN && start + size <= view - MARGIN) return 0;
       return (view - size) / 2 - start;
     };
     const dx = axis(b.left, b.width, world.clientWidth);
@@ -197,69 +202,71 @@ export function World() {
     if (dx !== 0 || dy !== 0) glideBy(dx, dy);
   };
 
-  const remember = (id: string) => {
+  /** Запомнить, где предмет сейчас: после раскрытия или сворачивания он останется там же. */
+  const remember = (id: string, show: boolean) => {
     const b = boxOf(id);
-    anchor.current = b ? { id, left: b.left, top: b.top } : null;
+    anchor.current = b ? { id, left: b.left, top: b.top, show } : null;
   };
 
-  /** Раскрыть предмет (прежний раскрытый сворачивается). */
+  /** Раскрыть предмет. Другие раскрытые остаются раскрытыми. */
   const openItem = (id: string) => {
-    if (openRef.current === id) {
-      reveal(id);
+    focus.current = id;
+    if (openRef.current.includes(id)) {
+      showItem(id, true);
       return;
     }
     stopGlide();
-    remember(id);
-    openRef.current = id;
-    setActiveScope(id);
-    setOpen(id);
+    remember(id, true);
+    openRef.current = [...openRef.current, id];
+    setOpen(openRef.current);
     log('open', { id });
   };
 
-  /** Свернуть раскрытый предмет: снова основное пространство. */
-  const closeItem = () => {
-    const id = openRef.current;
-    if (!id) return;
+  /** Свернуть раскрытые предметы ids: первый из них остаётся на месте. */
+  const closeItems = (ids: string[]) => {
+    const shut = ids.filter((id) => openRef.current.includes(id));
+    if (shut.length === 0) return;
     stopGlide();
-    remember(id);
-    openRef.current = null;
-    setActiveScope('');
-    setOpen(null);
-    log('close', { id });
+    remember(shut[0], false);
+    openRef.current = openRef.current.filter((id) => !shut.includes(id));
+    setOpen(openRef.current);
+    for (const id of shut) log('close', { id });
   };
 
   // Предмет раскрылся или свернулся: холст сдвигается, чтобы его левый верхний угол остался на месте.
   useLayoutEffect(() => {
     const a = anchor.current;
     anchor.current = null;
-    if (a) {
-      const b = boxOf(a.id);
-      if (b) pan(a.left - b.left, a.top - b.top);
-    }
-    if (open) reveal(open);
-    // Только при смене раскрытого предмета.
+    if (!a) return;
+    const b = boxOf(a.id);
+    if (b) pan(a.left - b.left, a.top - b.top);
+    if (a.show) showItem(a.id, true);
+    // Только при смене раскрытых предметов.
   }, [open]);
 
+  /** ← →: перейти к соседнему предмету (раскрытым он от этого не становится). */
   const goNeighbor = (dir: 1 | -1) => {
-    const cur = openRef.current;
+    let next: Exhibit | undefined;
+    const cur = focus.current;
     if (cur) {
       const i = allItems.findIndex((ex) => ex.id === cur);
-      const next = allItems[clamp(i + dir, 0, allItems.length - 1)];
-      if (next) openItem(next.id);
-      return;
+      next = allItems[clamp(i + dir, 0, allItems.length - 1)];
+    } else {
+      // Ещё ни к чему не подходили: ближайший предмет в эту сторону от середины экрана.
+      const world = worldRef.current;
+      if (!world) return;
+      const mid = world.clientWidth / 2;
+      const ahead = allItems.filter((ex) => {
+        const b = boxOf(ex.id);
+        if (!b) return false;
+        const c = b.left + b.width / 2;
+        return dir > 0 ? c >= mid - 1 : c <= mid + 1;
+      });
+      next = dir > 0 ? ahead[0] : ahead[ahead.length - 1];
     }
-    // Ничего не раскрыто: ближайший предмет в эту сторону от середины экрана.
-    const world = worldRef.current;
-    if (!world) return;
-    const mid = world.clientWidth / 2;
-    const ahead = allItems.filter((ex) => {
-      const b = boxOf(ex.id);
-      if (!b) return false;
-      const c = b.left + b.width / 2;
-      return dir > 0 ? c >= mid - 1 : c <= mid + 1;
-    });
-    const next = dir > 0 ? ahead[0] : ahead[ahead.length - 1];
-    if (next) openItem(next.id);
+    if (!next) return;
+    focus.current = next.id;
+    showItem(next.id, false);
   };
 
   // Первый показ: все свёрнуты; холст там, где был в прошлый раз, или разделы посередине экрана.
@@ -273,7 +280,6 @@ export function World() {
         z: 1,
       };
     }
-    setActiveScope('');
     applyCamera();
     // Только при первом показе.
   }, []);
@@ -332,7 +338,9 @@ export function World() {
     const unregisterOpen = registerReplay('open', (rec) => {
       if (typeof rec.id === 'string') openItem(rec.id);
     });
-    const unregisterClose = registerReplay('close', () => closeItem());
+    const unregisterClose = registerReplay('close', (rec) => {
+      if (typeof rec.id === 'string') closeItems([rec.id]);
+    });
     return () => {
       world.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKey);
@@ -384,7 +392,7 @@ export function World() {
   };
 
   const renderItem = (ex: Exhibit) => {
-    const isOpen = open === ex.id;
+    const isOpen = open.includes(ex.id);
     const Scene = ex.Scene;
     return (
       <div
@@ -398,7 +406,7 @@ export function World() {
       >
         <div className="item-body">
           {isOpen ? (
-            <ScopeContext.Provider value={{ id: ex.id, active: true, onBack: closeItem }}>
+            <ScopeContext.Provider value={{ id: ex.id, active: true, onBack: () => closeItems([ex.id]) }}>
               <Scene />
             </ScopeContext.Provider>
           ) : (
@@ -443,16 +451,16 @@ export function World() {
               </header>
               <div className="zone-topics">
                 {z.topics.map((t) => {
-                  // Клик по названию темы сворачивает раскрытый пример этой темы.
-                  const openHere = t.items.some((ex) => ex.id === open);
+                  // Клик по названию темы сворачивает раскрытые примеры этой темы.
+                  const openHere = t.items.filter((ex) => open.includes(ex.id)).map((ex) => ex.id);
                   return (
                     <div key={t.title} className="topic">
                       <h3
-                        className={cx('topic-title', openHere && 'topic-title-on')}
+                        className={cx('topic-title', openHere.length > 0 && 'topic-title-on')}
                         data-id={`topic:${t.title}`}
-                        title={openHere ? 'Нажми: свернуть пример' : undefined}
+                        title={openHere.length > 0 ? 'Нажми: свернуть примеры темы' : undefined}
                         onClick={() => {
-                          if (openHere && !suppressClick.current) closeItem();
+                          if (!suppressClick.current) closeItems(openHere);
                         }}
                       >
                         {t.title}
@@ -467,7 +475,7 @@ export function World() {
         </div>
       </div>
       <p className="world-help">
-        клик по предмету — раскрыть · по названию темы — свернуть · тяни фон или колесо — двигаться · Ctrl + «+» / «−» или Ctrl + колесо — масштаб{' '}
+        клик по предмету — раскрыть · по названию темы — свернуть · ← → — к соседнему · тяни фон или колесо — двигаться · Ctrl + «+» / «−» или Ctrl + колесо — масштаб{' '}
         <span ref={zoomLabel}>100%</span>
       </p>
     </div>

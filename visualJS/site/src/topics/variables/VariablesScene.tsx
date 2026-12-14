@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { anchor, getAnchor, rectOf } from '../../kit/anchors';
+import { anchor, useAnchors, type Anchors } from '../../kit/anchors';
 import { BackButton } from '../../kit/BackButton';
 import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
@@ -93,19 +93,19 @@ const resultTag = (text: string) =>
 // ---------- пути полётов: только по свободным местам ----------
 
 /** Свободные места панели кода: правый край (правее всех строк) и середины пустых строк 3 и 8. */
-function lanes() {
-  const panel = rectOf('panel:code');
-  const l3 = rectOf('line:3');
-  const l8 = rectOf('line:8');
+function lanes(at: Anchors) {
+  const panel = at.rectOf('panel:code');
+  const l3 = at.rectOf('line:3');
+  const l8 = at.rectOf('line:8');
   if (!panel || !l3 || !l8) return null;
   return { x: panel.right - 48, band3: l3.top + l3.height / 2, band8: l8.top + l8.height / 2 };
 }
 
 /** Из строки 9 в строку 4: вверх в пустую строку 8, вправо к краю, вверх до пустой строки 3, влево, вниз. */
-function routeUp(fromId: string, toId: string): Pt[] | null {
-  const a = rectOf(fromId);
-  const b = rectOf(toId);
-  const l = lanes();
+function routeUp(at: Anchors, fromId: string, toId: string): Pt[] | null {
+  const a = at.rectOf(fromId);
+  const b = at.rectOf(toId);
+  const l = lanes(at);
   if (!a || !b || !l) return null;
   const [ax, ay] = mid(a);
   const [bx, by] = mid(b);
@@ -113,10 +113,10 @@ function routeUp(fromId: string, toId: string): Pt[] | null {
 }
 
 /** Из конца строки 6 на место вызова в строке 9: вправо к краю, вниз до пустой строки 8, влево, вниз. */
-function routeDown(fromId: string, toId: string): Pt[] | null {
-  const a = rectOf(fromId);
-  const b = rectOf(toId);
-  const l = lanes();
+function routeDown(at: Anchors, fromId: string, toId: string): Pt[] | null {
+  const a = at.rectOf(fromId);
+  const b = at.rectOf(toId);
+  const l = lanes(at);
   if (!a || !b || !l) return null;
   const [ax, ay] = mid(a);
   const [bx, by] = mid(b);
@@ -124,10 +124,10 @@ function routeDown(fromId: string, toId: string): Pt[] | null {
 }
 
 /** Из строки 9 в консоль: вправо к краю, вниз до строки с курсором, влево туда, где встанет текст. */
-function routeToConsole(fromId: string, text: string): Pt[] | null {
-  const a = rectOf(fromId);
-  const c = rectOf('console:end');
-  const l = lanes();
+function routeToConsole(at: Anchors, fromId: string, text: string): Pt[] | null {
+  const a = at.rectOf(fromId);
+  const c = at.rectOf('console:end');
+  const l = lanes(at);
   if (!a || !c || !l) return null;
   const [ax, ay] = mid(a);
   const cy = c.top + c.height / 2;
@@ -138,6 +138,7 @@ const initialLines = (): ConsoleLine[] => [{ id: 1, text: greet(NAME, START_COUN
 const initialTags = (): Tags => ({ 9: resultTag(greet(NAME, START_COUNT)) });
 
 export function VariablesScene() {
+  const at = useAnchors();
   const [count, setCount] = useState(START_COUNT);
   const [memCount, setMemCount] = useState(START_COUNT);
   const [active, setActive] = useState<number | null>(null);
@@ -168,13 +169,13 @@ export function VariablesScene() {
   useEffect(
     () => () => {
       gen.current += 1;
-      cancelFlights();
+      cancelFlights(scopeId);
     },
     [],
   );
 
   // Предмет ушёл от зрителя посреди выполнения: остановить (координаты считаются только у предмета перед зрителем).
-  const { active: inFront } = useScope();
+  const { id: scopeId, active: inFront } = useScope();
   useEffect(() => {
     if (!inFront && taskRef.current) stopCall();
     // stopCall пересоздаётся на каждой отрисовке; важна только смена inFront.
@@ -210,15 +211,15 @@ export function VariablesScene() {
   };
   /** Копия значения едет по точкам пути. */
   const flyRoute = async (points: Pt[] | null, text: string, g: number, duration = 750) => {
-    if (points) await flyAlong({ d: roundedPath(points), text, duration });
+    if (points) await flyAlong({ scope: scopeId, d: roundedPath(points), text, duration });
     alive(g);
   };
   /** Огонёк по проводу между словом кода и ячейкой; reverse — из памяти к слову. */
   const pulse = async (tokenId: string, cellId: string, g: number, reverse = false) => {
-    const a = rectOf(tokenId);
-    const b = rectOf(cellId);
-    const edge = rectOf('panel:code');
-    if (a && b && edge) await pulseAlong({ d: wirePath(a, b, edge).d, reverse });
+    const a = at.rectOf(tokenId);
+    const b = at.rectOf(cellId);
+    const edge = at.rectOf('panel:code');
+    if (a && b && edge) await pulseAlong({ scope: scopeId, d: wirePath(a, b, edge).d, reverse });
     alive(g);
   };
   const assignCount = (v: number) => {
@@ -273,10 +274,10 @@ export function VariablesScene() {
   const resistName = () => {
     if (busyRef.current) return;
     sfx.buzz();
-    shake(getAnchor('line:1'));
-    vibrate(getAnchor('mem:name'), 2.4, 420);
-    flash(getAnchor('tok:const:1'), RED, 700);
-    flash(getAnchor('mem:name:lock'), RED, 700);
+    shake(at.getAnchor('line:1'));
+    vibrate(at.getAnchor('mem:name'), 2.4, 420);
+    flash(at.getAnchor('tok:const:1'), RED, 700);
+    flash(at.getAnchor('mem:name:lock'), RED, 700);
     print('TypeError: Assignment to constant variable.', 'err');
     bump('errors');
   };
@@ -296,7 +297,7 @@ export function VariablesScene() {
       sfx.whoosh();
       await pulse(tokenId, `mem:${entity}`, g, true);
       sfx.pop();
-      flash(getAnchor(tokenId), ORANGE, 500);
+      flash(at.getAnchor(tokenId), ORANGE, 500);
       await wait(350, g);
       setLit(new Set());
     });
@@ -370,11 +371,11 @@ export function VariablesScene() {
     // Значения аргументов по очереди едут в параметры: по пустой строке 8, краю и пустой строке 3.
     setActive(4);
     sfx.whoosh();
-    await flyRoute(routeUp('tok:name:arg', 'tok:who:param'), `"${who}"`, g);
+    await flyRoute(routeUp(at, 'tok:name:arg', 'tok:who:param'), `"${who}"`, g);
     setFrame({ who });
     sfx.pop();
     sfx.whoosh();
-    await flyRoute(routeUp('tok:count:arg', 'tok:times:param'), String(times), g);
+    await flyRoute(routeUp(at, 'tok:count:arg', 'tok:times:param'), String(times), g);
     setLit(new Set(['tok:who:param', 'tok:times:param']));
     setFrame({ who, times });
     setTag(
@@ -420,7 +421,7 @@ export function VariablesScene() {
     setActive(9);
     setLit(new Set(['tok:greet:call']));
     sfx.whoosh();
-    await flyRoute(routeDown('tag:6', 'tok:greet:call'), `"${result}"`, g);
+    await flyRoute(routeDown(at, 'tag:6', 'tok:greet:call'), `"${result}"`, g);
     setFrame({ who, times, line, closing: true });
     setTags((ts) => ({ ...ts, 4: undefined, 5: undefined, 6: undefined, 9: resultTag(result) }));
     sfx.pop();
@@ -428,7 +429,7 @@ export function VariablesScene() {
     setFrame(null);
 
     // console.log печатает.
-    await flyRoute(routeToConsole('tag:9', result), result, g, 650);
+    await flyRoute(routeToConsole(at, 'tag:9', result), result, g, 650);
     print(result);
     sfx.done();
     await wait(250, g);
@@ -439,7 +440,7 @@ export function VariablesScene() {
   /** Остановить вызов: всё, что успело появиться внутри вызова, исчезает. */
   const stopCall = () => {
     gen.current += 1;
-    cancelFlights();
+    cancelFlights(scopeId);
     finishTask();
     setFrame(null);
     setActive(null);
@@ -458,7 +459,7 @@ export function VariablesScene() {
 
   const reset = () => {
     gen.current += 1;
-    cancelFlights();
+    cancelFlights(scopeId);
     finishTask();
     assignCount(START_COUNT);
     setMemCount(START_COUNT);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
-import { anchor, getAnchor } from './anchors';
+import { anchor, useAnchors } from './anchors';
 import { cx } from './cx';
 import { rubber, springBack } from './motion';
 import { hoverHandlers, useScene } from './scene';
@@ -28,6 +28,7 @@ interface DragState {
 
 /** Значение константы: тянется туго, дрожит и пружиной возвращается назад. */
 export function ResistValue({ id, lineId, entity, hint, lit, onResist, children }: ResistValueProps) {
+  const at = useAnchors();
   const scene = useScene();
   const el = useRef<HTMLSpanElement | null>(null);
   const drag = useRef<DragState | null>(null);
@@ -61,7 +62,7 @@ export function ResistValue({ id, lineId, entity, hint, lit, onResist, children 
     d.ox = rubber(d.dx) + (Math.random() - 0.5) * jitter;
     d.oy = rubber(d.dy, 16) + (Math.random() - 0.5) * jitter;
     node.style.transform = `translate(${d.ox}px, ${d.oy}px)`;
-    getAnchor(lineId)?.style.setProperty('--strain', strain.toFixed(3));
+    at.getAnchor(lineId)?.style.setProperty('--strain', strain.toFixed(3));
     d.raf = requestAnimationFrame(render);
   };
 
@@ -86,7 +87,7 @@ export function ResistValue({ id, lineId, entity, hint, lit, onResist, children 
     drag.current = null;
     if (!d || !node) return;
     cancelAnimationFrame(d.raf);
-    getAnchor(lineId)?.style.setProperty('--strain', '0');
+    at.getAnchor(lineId)?.style.setProperty('--strain', '0');
     void springBack(node, d.ox, d.oy);
     onResist();
   };

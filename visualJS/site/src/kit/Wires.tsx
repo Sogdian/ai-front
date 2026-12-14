@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { rectOf } from './anchors';
+import { useAnchors } from './anchors';
 import { wirePath, type Wire } from './routes';
 import { useScope } from './scope';
 
@@ -18,10 +18,11 @@ interface WireView extends Wire {
 /**
  * Светящиеся связи «слово кода → ячейка памяти» (путь — см. wirePath).
  * Рисуются поверх страницы (в body): предмет мира может быть наклонён, и координаты внутри него сбились бы.
- * У предмета, который не перед зрителем, связей нет.
+ * Координаты берутся у своего предмета: раскрытых предметов может быть несколько.
  */
 export function Wires({ wires, edgeId }: { wires: WireSpec[]; edgeId: string }) {
   const { active } = useScope();
+  const at = useAnchors();
   const [views, setViews] = useState<WireView[]>([]);
 
   useLayoutEffect(() => {
@@ -30,11 +31,11 @@ export function Wires({ wires, edgeId }: { wires: WireSpec[]; edgeId: string }) 
         setViews([]);
         return;
       }
-      const edge = rectOf(edgeId);
+      const edge = at.rectOf(edgeId);
       const next: WireView[] = [];
       for (const w of wires) {
-        const a = rectOf(w.from);
-        const b = rectOf(w.to);
+        const a = at.rectOf(w.from);
+        const b = at.rectOf(w.to);
         if (!a || !b || !edge) continue;
         next.push({ ...wirePath(a, b, edge), key: `${w.from}>${w.to}`, color: w.color });
       }
@@ -48,7 +49,7 @@ export function Wires({ wires, edgeId }: { wires: WireSpec[]; edgeId: string }) 
       window.removeEventListener('resize', compute);
       window.removeEventListener('scroll', compute, true);
     };
-  }, [wires, edgeId, active]);
+  }, [wires, edgeId, active, at]);
 
   if (views.length === 0) return null;
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { anchor, getAnchor, rectOf } from '../../kit/anchors';
+import { anchor, useAnchors, type Anchors } from '../../kit/anchors';
 import { BackButton } from '../../kit/BackButton';
 import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
@@ -75,8 +75,8 @@ type Task = 'call' | 'loop';
 // ---------- пути полётов: только по свободным местам ----------
 
 /** Свободный правый край панели кода (правее всех строк). */
-function laneX(): number | null {
-  const code = rectOf('panel:code');
+function laneX(at: Anchors): number | null {
+  const code = at.rectOf('panel:code');
   return code ? code.right - 48 : null;
 }
 
@@ -84,10 +84,10 @@ function laneX(): number | null {
  * Из ячейки памяти на место подписи строки n: влево к свободному краю панели кода,
  * по краю до строки n, по ней влево до конца текста строки — там встанет подпись.
  */
-function routeToTag(cellId: string, n: number, text: string): Pt[] | null {
-  const a = rectOf(cellId);
-  const src = rectOf(`src:${n}`);
-  const x = laneX();
+function routeToTag(at: Anchors, cellId: string, n: number, text: string): Pt[] | null {
+  const a = at.rectOf(cellId);
+  const src = at.rectOf(`src:${n}`);
+  const x = laneX(at);
   if (!a || !src || x === null) return null;
   const ay = a.top + a.height / 2;
   const y = src.top + src.height / 2;
@@ -101,10 +101,10 @@ function routeToTag(cellId: string, n: number, text: string): Pt[] | null {
 }
 
 /** Из подписи строки в консоль: вправо к краю, вниз до строки с курсором, влево туда, где встанет текст. */
-function routeToConsole(fromId: string, text: string): Pt[] | null {
-  const a = rectOf(fromId);
-  const c = rectOf('console:end');
-  const x = laneX();
+function routeToConsole(at: Anchors, fromId: string, text: string): Pt[] | null {
+  const a = at.rectOf(fromId);
+  const c = at.rectOf('console:end');
+  const x = laneX(at);
   if (!a || !c || x === null) return null;
   const ay = a.top + a.height / 2;
   const cy = c.top + c.height / 2;
@@ -117,6 +117,7 @@ function routeToConsole(fromId: string, text: string): Pt[] | null {
 }
 
 export function ForInExample({ config }: { config: ForInConfig }) {
+  const at = useAnchors();
   const { fn, obj, props, printValue, note } = config;
   const order = useMemo(() => engineOrder(props), [props]);
   const byName = useMemo(() => Object.fromEntries(props.map((p) => [p.name, p])), [props]);
@@ -149,13 +150,13 @@ export function ForInExample({ config }: { config: ForInConfig }) {
   const lineId = useRef(0);
   const consoleRef = useRef<HTMLDivElement | null>(null);
   const busy = task !== null;
-  const { active: inFront } = useScope();
+  const { id: scopeId, active: inFront } = useScope();
 
   // Сцену убрали посреди выполнения: шаги и полёты останавливаются.
   useEffect(
     () => () => {
       gen.current += 1;
-      cancelFlights();
+      cancelFlights(scopeId);
     },
     [],
   );
@@ -235,15 +236,15 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     alive(g);
   };
   const flyRoute = async (points: Pt[] | null, text: string, g: number, tone: Tone, duration: number) => {
-    if (points) await flyAlong({ d: roundedPath(points), text, duration, tone });
+    if (points) await flyAlong({ scope: scopeId, d: roundedPath(points), text, duration, tone });
     alive(g);
   };
   /** Огонёк по проводу между словом кода и ячейкой; reverse — из памяти к слову. */
   const pulse = async (tokenId: string, cellId: string, g: number, duration: number, reverse = false) => {
-    const a = rectOf(tokenId);
-    const b = rectOf(cellId);
-    const edge = rectOf('panel:code');
-    if (a && b && edge) await pulseAlong({ d: wirePath(a, b, edge).d, tone: 'name', duration, reverse });
+    const a = at.rectOf(tokenId);
+    const b = at.rectOf(cellId);
+    const edge = at.rectOf('panel:code');
+    if (a && b && edge) await pulseAlong({ scope: scopeId, d: wirePath(a, b, edge).d, tone: 'name', duration, reverse });
     alive(g);
   };
   const print = (text: string, kind: ConsoleLine['kind'] = 'out') => {
@@ -283,7 +284,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
       setLoop((l) => ({ step: i + 1, total: order.length, key: l?.key }));
       setLit(new Set(['tok:key:decl']));
       sfx.whoosh();
-      await flyRoute(routeToTag(`mem:prop:${key}`, L_FOR, `key = "${key}"`), `"${key}"`, g, 'name', t(700));
+      await flyRoute(routeToTag(at, `mem:prop:${key}`, L_FOR, `key = "${key}"`), `"${key}"`, g, 'name', t(700));
       setTag(
         L_FOR,
         tag(
@@ -304,14 +305,14 @@ export function ForInExample({ config }: { config: ForInConfig }) {
       sfx.step();
       await wait(t(240), g);
       await pulse('tok:key:log', 'mem:key', g, t(460), true);
-      flash(getAnchor('tok:key:log'), BLUE, 500);
+      flash(at.getAnchor('tok:key:log'), BLUE, 500);
       if (printValue) {
         setLit(new Set(['tok:key:log', 'tok:obj:read', 'tok:key:read']));
         sfx.whoosh();
         await pulse('tok:key:read', `mem:prop:${key}`, g, t(460));
-        flash(getAnchor(`mem:prop:${key}`), ORANGE, 500);
+        flash(at.getAnchor(`mem:prop:${key}`), ORANGE, 500);
         sfx.whoosh();
-        await flyRoute(routeToTag(`mem:prop:${key}`, L_LOG, `"${key}", ${value}`), value, g, 'value', t(700));
+        await flyRoute(routeToTag(at, `mem:prop:${key}`, L_LOG, `"${key}", ${value}`), value, g, 'value', t(700));
         setTag(
           L_LOG,
           tag(
@@ -326,7 +327,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
       sfx.pop();
       await wait(t(260), g);
       const out = outLine(key);
-      await flyRoute(routeToConsole(`tag:${L_LOG}`, out), out, g, printValue ? 'value' : 'name', t(620));
+      await flyRoute(routeToConsole(at, `tag:${L_LOG}`, out), out, g, printValue ? 'value' : 'name', t(620));
       print(out);
       sfx.drop();
       await wait(t(260), g);
@@ -366,7 +367,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
 
   const stop = () => {
     gen.current += 1;
-    cancelFlights();
+    cancelFlights(scopeId);
     finish();
     setLoop(null);
     setCurrent(null);
@@ -397,7 +398,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
 
   const reset = () => {
     gen.current += 1;
-    cancelFlights();
+    cancelFlights(scopeId);
     finish();
     setLoop(null);
     setCurrent(null);

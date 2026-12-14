@@ -1,12 +1,13 @@
+import { useScope } from './scope';
+
 // Реестр элементов по имени: анимации находят по нему координаты слов кода и ячеек памяти.
-// Предметов в мире несколько, и имена у них одни и те же (tok:for, mem:key…). Поэтому элемент
-// запоминается вместе со своим предметом (data-scope ближайшего предка), а координаты отдаются
-// для предмета, который сейчас перед зрителем (setActiveScope): выполняется только он.
+// Предметов в мире несколько, раскрыты могут быть сразу многие, а имена у них одни и те же
+// (tok:for, mem:key…). Поэтому элемент запоминается вместе со своим предметом (data-scope
+// ближайшего предка), и каждый предмет ищет элементы только у себя (useAnchors / anchorsOf).
 type AnchorRef = (el: HTMLElement | null) => (() => void) | undefined;
 
 const elements = new Map<string, HTMLElement>();
 const refs = new Map<string, AnchorRef>();
-let activeScope = '';
 
 const keyOf = (scope: string, id: string) => `${scope}\u0000${id}`;
 
@@ -30,11 +31,24 @@ export function anchor(id: string): AnchorRef {
   return ref;
 }
 
-/** Предмет перед зрителем: его элементы находят getAnchor и rectOf. */
-export function setActiveScope(scope: string): void {
-  activeScope = scope;
+/** Поиск элементов одного предмета. */
+export interface Anchors {
+  getAnchor: (id: string) => HTMLElement | undefined;
+  rectOf: (id: string) => DOMRect | undefined;
 }
 
-export const getAnchor = (id: string): HTMLElement | undefined => elements.get(keyOf(activeScope, id));
+const byScope = new Map<string, Anchors>();
 
-export const rectOf = (id: string): DOMRect | undefined => getAnchor(id)?.getBoundingClientRect();
+/** Элементы предмета scope. Для одного предмета всегда один и тот же объект. */
+export function anchorsOf(scope: string): Anchors {
+  let found = byScope.get(scope);
+  if (!found) {
+    const getAnchor = (id: string) => elements.get(keyOf(scope, id));
+    found = { getAnchor, rectOf: (id) => getAnchor(id)?.getBoundingClientRect() };
+    byScope.set(scope, found);
+  }
+  return found;
+}
+
+/** Элементы предмета, в котором стоит компонент. */
+export const useAnchors = (): Anchors => anchorsOf(useScope().id);
