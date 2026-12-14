@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { anchor } from './anchors';
 import { cx } from './cx';
 import { LineContext } from './lineContext';
@@ -24,29 +24,9 @@ export const N = ({ children }: { children: ReactNode }) => <span className="t-n
 export const V = ({ children }: { children: ReactNode }) => <span className="t-val-plain">{children}</span>;
 
 export function Line({ n, active, note, children }: { n: number; active: boolean; note?: TagState; children?: ReactNode }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const lineAnchor = anchor(`line:${n}`);
-
-  // Выполняемая строка не прячется за краем панели кода: панель прокручивается к ней.
-  // Только панель (не scrollIntoView): иначе сдвинулся бы весь мир.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const box = el?.closest('.code');
-    if (!active || !el || !(box instanceof HTMLElement)) return;
-    const r = el.getBoundingClientRect();
-    const b = box.getBoundingClientRect();
-    if (r.top < b.top) box.scrollTop -= b.top - r.top + 8;
-    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 8;
-  }, [active]);
-
+  // Код показывается весь, без прокрутки: выполняемую строку искать не надо.
   return (
-    <div
-      ref={(el) => {
-        ref.current = el;
-        return lineAnchor(el);
-      }}
-      className={cx('line', active && 'line-on')}
-    >
+    <div ref={anchor(`line:${n}`)} className={cx('line', active && 'line-on')}>
       <span className="ln">{n}</span>
       <span ref={anchor(`src:${n}`)} className="src">
         <LineContext.Provider value={n}>{children}</LineContext.Provider>

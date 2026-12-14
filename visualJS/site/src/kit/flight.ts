@@ -1,5 +1,6 @@
 import { samplePath } from './routes';
 import { scaled } from './speed';
+import { getZoom } from './zoom';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -36,9 +37,10 @@ export function flyAlong({
   const h = el.offsetHeight;
 
   const points = samplePath(d, 40);
+  const zoom = getZoom();
   const frames: Keyframe[] = points.map(([x, y], i) => {
     const t = i / (points.length - 1);
-    const scale = 1 + 0.12 * Math.sin(Math.PI * t);
+    const scale = zoom * (1 + 0.12 * Math.sin(Math.PI * t));
     return {
       transform: `translate(${x - w / 2}px, ${y - h / 2}px) scale(${scale})`,
       opacity: Math.min(1, 0.5 + t * 6),

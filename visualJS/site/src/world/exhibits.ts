@@ -4,9 +4,11 @@ import { VariablesScene } from '../topics/variables/VariablesScene';
 
 // Что лежит в мире: разделы учебника слева направо, в разделе — темы, в теме — предметы-примеры.
 
-/** Предмет: пример-функция, всегда раскрыт. */
+/** Предмет: пример-функция. По умолчанию свёрнут, раскрывается кликом. */
 export interface Exhibit {
   id: string;
+  /** Первая строка кода: её видно, пока предмет свёрнут. */
+  code: string;
   Scene: ComponentType;
 }
 
@@ -27,7 +29,12 @@ export const zones: Zone[] = [
   {
     id: 'first-steps',
     title: 'Основы JavaScript',
-    topics: [{ title: 'Переменные и функции', items: [{ id: 'variables', Scene: VariablesScene }] }],
+    topics: [
+      {
+        title: 'Переменные и функции',
+        items: [{ id: 'variables', code: 'const name = "Аня"; …', Scene: VariablesScene }],
+      },
+    ],
   },
   {
     id: 'object-basics',
@@ -36,9 +43,9 @@ export const zones: Zone[] = [
       {
         title: 'Цикл for..in',
         items: [
-          { id: 'for-in-keys', Scene: ShowKeys },
-          { id: 'for-in-values', Scene: ShowValues },
-          { id: 'for-in-order', Scene: ShowOrder },
+          { id: 'for-in-keys', code: 'const showKeys = () => { … }', Scene: ShowKeys },
+          { id: 'for-in-values', code: 'const showValues = () => { … }', Scene: ShowValues },
+          { id: 'for-in-order', code: 'const showOrder = () => { … }', Scene: ShowOrder },
         ],
       },
     ],

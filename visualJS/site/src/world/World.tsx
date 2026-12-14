@@ -1,221 +1,346 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type WheelEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { setActiveScope } from '../kit/anchors';
 import { cx } from '../kit/cx';
 import { log, registerReplay } from '../kit/log';
 import { ScopeContext } from '../kit/scope';
+import { setZoom } from '../kit/zoom';
 import { allItems, zones, type Exhibit } from './exhibits';
 
-// Плоский мир: разделы учебника — области на полу, в них предметы-функции, всегда раскрытые.
-// Предмет перед зрителем стоит ровно и работает; остальные развёрнуты к нему, как объёмные плиты.
-// Двигаться: тянуть фон, колесо, ← → (A D) — к соседнему предмету, клик по предмету — подойти.
+// Холст, как в Figma: разделы учебника — области, в них предметы-примеры. Сам по себе холст не двигается:
+// перетащил — так и осталось. Тянуть фон или колесо — двигаться; Ctrl + «+» / «−» и Ctrl + колесо — масштаб.
+// По умолчанию все предметы свёрнуты: видна первая строка кода. Клик по свёрнутому — раскрыть;
+// раскрыт один предмет за раз, он и работает. Обратно — кнопкой «В основное пространство» в окне примера.
 
-const FOCUS_KEY = 'jsplaybook.world.focus';
-/** Пока центр предмета в этой доле его размера от центра экрана, предмет стоит ровно. */
-const DEAD = 0.3;
-/** На каком расстоянии (в размерах предмета) поворот доходит до предела. */
-const RANGE = 0.9;
-const MAX_Y = 38;
-const MAX_X = 18;
-const SHRINK = 0.14;
-/** Насколько развёрнутый предмет подтягивается к центру (в его размерах): соседи видны по краям. */
-const PULL = 0.3;
-const DIM = 0.45;
-const TOPBAR = 60;
+const CAMERA_KEY = 'jsplaybook.world.camera';
+const Z_MIN = 0.1;
+const Z_MAX = 4;
+/** Во сколько раз меняет масштаб одно нажатие Ctrl + «+» / «−». */
+const Z_STEP = 1.25;
+/** Отступ от края экрана, когда раскрытый пример выводится на экран. */
+const MARGIN = 40;
 
-interface Size {
-  w: number;
-  h: number;
+/** Где холст на экране: сдвиг и масштаб. */
+interface Camera {
+  x: number;
+  y: number;
+  z: number;
 }
 
-/** Размер предмета по умолчанию: по экрану, чтобы по бокам были видны соседи. */
-function itemSize(): Size {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight - TOPBAR;
-  return {
-    w: Math.round(Math.min(1180, Math.max(760, vw - 560))),
-    h: Math.round(Math.min(760, Math.max(460, vh - 210))),
-  };
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+function loadCamera(): Camera | null {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(CAMERA_KEY) ?? 'null');
+    if (
+      v &&
+      typeof v === 'object' &&
+      'x' in v &&
+      'y' in v &&
+      'z' in v &&
+      typeof v.x === 'number' &&
+      typeof v.y === 'number' &&
+      typeof v.z === 'number'
+    ) {
+      return { x: v.x, y: v.y, z: v.z };
+    }
+  } catch {
+    // испорченная запись: холст по умолчанию
+  }
+  return null;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && t.closest('input, textarea') !== null;
 
+/** Строка кода свёрнутого предмета: слова раскрашены, как в коде. */
+function CodeHead({ code }: { code: string }) {
+  const parts = code.match(/"[^"]*"|\b(?:const|let|function)\b|[A-Za-z_$][\w$]*|\s+|[^\sA-Za-z_$"]+/g) ?? [code];
+  return (
+    <code className="tile-code">
+      {parts.map((p, i) => {
+        const cls = /^(const|let|function)$/.test(p)
+          ? 't-kw'
+          : p.startsWith('"')
+            ? 't-val-plain'
+            : /^[A-Za-z_$]/.test(p)
+              ? 't-name'
+              : /^\s+$/.test(p)
+                ? undefined
+                : 't-punc';
+        return (
+          <span key={i} className={cls}>
+            {p}
+          </span>
+        );
+      })}
+    </code>
+  );
+}
+
 interface Drag {
   id: number;
   x: number;
   y: number;
-  left: number;
-  top: number;
+  camX: number;
+  camY: number;
   moved: boolean;
 }
 
 export function World() {
   const worldRef = useRef<HTMLDivElement | null>(null);
+  const cameraRef = useRef<HTMLDivElement | null>(null);
+  const planeRef = useRef<HTMLDivElement | null>(null);
+  const zoomLabel = useRef<HTMLSpanElement | null>(null);
   const items = useRef(new Map<string, HTMLDivElement>());
-  const bodies = useRef(new Map<string, HTMLDivElement>());
-  const [size, setSize] = useState<Size>(itemSize);
-  const [active, setActive] = useState<string | null>(null);
-  const activeRef = useRef<string | null>(null);
+  const cam = useRef<Camera>(loadCamera() ?? { x: 0, y: 0, z: 1 });
+  /** Какой предмет раскрыт. По умолчанию — никакой. */
+  const [open, setOpen] = useState<string | null>(null);
+  const openRef = useRef<string | null>(null);
+  /** Где был предмет до раскрытия или сворачивания: после него холст сдвигается, чтобы предмет остался на месте. */
+  const anchor = useRef<{ id: string; left: number; top: number } | null>(null);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
   const glide = useRef(0);
-  const frame = useRef(0);
+  const notify = useRef(0);
+  const saveTimer = useRef(0);
 
-  /** Повернуть предметы по их месту на экране и решить, какой стоит перед зрителем. */
-  const layout = () => {
+  /** Поставить холст по камере. Провода и подсказки считают координаты по экрану — пересчитать и их. */
+  const applyCamera = () => {
+    const c = cam.current;
+    const el = cameraRef.current;
+    if (el) el.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.z})`;
+    if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round(c.z * 100)}%`;
+    setZoom(c.z);
+    if (!notify.current) {
+      notify.current = requestAnimationFrame(() => {
+        notify.current = 0;
+        window.dispatchEvent(new Event('resize'));
+      });
+    }
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      const now = cam.current;
+      localStorage.setItem(CAMERA_KEY, JSON.stringify(now));
+      log('move', { x: Math.round(now.x), y: Math.round(now.y), z: Number(now.z.toFixed(3)) });
+    }, 300);
+  };
+
+  const setCamera = (next: Camera) => {
+    cam.current = next;
+    applyCamera();
+  };
+
+  const pan = (dx: number, dy: number) => {
+    const c = cam.current;
+    setCamera({ x: c.x + dx, y: c.y + dy, z: c.z });
+  };
+
+  /** Масштаб вокруг точки экрана (sx, sy): она остаётся на месте. */
+  const zoomAt = (z: number, sx: number, sy: number) => {
+    const c = cam.current;
+    const nz = clamp(z, Z_MIN, Z_MAX);
+    const k = nz / c.z;
+    setCamera({ x: sx - (sx - c.x) * k, y: sy - (sy - c.y) * k, z: nz });
+  };
+
+  const zoomStep = (dir: 1 | -1) => {
     const world = worldRef.current;
     if (!world) return;
-    const vx = world.scrollLeft + world.clientWidth / 2;
-    const vy = world.scrollTop + world.clientHeight / 2;
-    let best: string | null = null;
-    let bestDist = Infinity;
-    for (const ex of allItems) {
-      const el = items.current.get(ex.id);
-      const body = bodies.current.get(ex.id);
-      if (!el || !body) continue;
-      const w = el.offsetWidth;
-      const h = el.offsetHeight;
-      const dx = el.offsetLeft + w / 2 - vx;
-      const dy = el.offsetTop + h / 2 - vy;
-      const tx = clamp((Math.abs(dx) - w * DEAD) / (w * RANGE), 0, 1);
-      const ty = clamp((Math.abs(dy) - h * DEAD) / (h * RANGE), 0, 1);
-      const t = Math.min(1, Math.hypot(tx, ty));
-      if (t === 0) {
-        // Ровно, без transform: координаты слов и ячеек внутри точные.
-        body.style.transform = '';
-        body.style.filter = '';
-        const dist = Math.hypot(dx, dy);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = ex.id;
-        }
-      } else {
-        body.style.transform =
-          `perspective(1600px) translate(${-Math.sign(dx) * tx * w * PULL}px, ${-Math.sign(dy) * ty * h * PULL}px) ` +
-          `rotateY(${-Math.sign(dx) * tx * MAX_Y}deg) rotateX(${Math.sign(dy) * ty * MAX_X}deg) scale(${1 - SHRINK * t})`;
-        body.style.filter = `brightness(${1 - DIM * t})`;
-      }
-    }
-    if (best !== activeRef.current) {
-      activeRef.current = best;
-      setActiveScope(best ?? '');
-      setActive(best);
-      if (best) {
-        localStorage.setItem(FOCUS_KEY, best);
-        log('focus', { id: best });
-      }
-    }
+    stopGlide();
+    zoomAt(cam.current.z * Z_STEP ** dir, world.clientWidth / 2, world.clientHeight / 2);
   };
 
-  const scheduleLayout = () => {
-    if (frame.current) return;
-    frame.current = requestAnimationFrame(() => {
-      frame.current = 0;
-      layout();
-    });
-  };
+  const stopGlide = () => cancelAnimationFrame(glide.current);
 
-  const logMove = () => {
-    const world = worldRef.current;
-    if (world) log('move', { x: Math.round(world.scrollLeft), y: Math.round(world.scrollTop) });
-  };
-
-  /** Встать перед предметом: плавно или сразу. */
-  const goTo = (id: string, smooth = true) => {
-    const world = worldRef.current;
-    const el = items.current.get(id);
-    if (!world || !el) return;
-    cancelAnimationFrame(glide.current);
-    const toX = el.offsetLeft + el.offsetWidth / 2 - world.clientWidth / 2;
-    const toY = el.offsetTop + el.offsetHeight / 2 - world.clientHeight / 2;
-    if (!smooth) {
-      world.scrollLeft = toX;
-      world.scrollTop = toY;
-      layout();
-      return;
-    }
-    const fromX = world.scrollLeft;
-    const fromY = world.scrollTop;
+  /** Плавно сдвинуть холст. */
+  const glideBy = (dx: number, dy: number) => {
+    stopGlide();
+    const from = cam.current;
     const t0 = performance.now();
-    const duration = clamp(Math.hypot(toX - fromX, toY - fromY) * 0.45, 260, 700);
+    const duration = clamp(Math.hypot(dx, dy) * 0.45, 260, 700);
     const step = (now: number) => {
       const e = easeInOut(Math.min(1, (now - t0) / duration));
-      world.scrollLeft = fromX + (toX - fromX) * e;
-      world.scrollTop = fromY + (toY - fromY) * e;
+      setCamera({ x: from.x + dx * e, y: from.y + dy * e, z: from.z });
       if (e < 1) glide.current = requestAnimationFrame(step);
-      else logMove();
     };
     glide.current = requestAnimationFrame(step);
   };
 
-  /** Ближайший к центру экрана предмет и насколько он далеко (в своих размерах). */
-  const nearest = (): { id: string; far: number } | null => {
+  /** Где предмет на экране (относительно окна холста). */
+  const boxOf = (id: string): Box | null => {
     const world = worldRef.current;
-    if (!world) return null;
-    const vx = world.scrollLeft + world.clientWidth / 2;
-    const vy = world.scrollTop + world.clientHeight / 2;
-    let best: { id: string; far: number } | null = null;
-    for (const ex of allItems) {
-      const el = items.current.get(ex.id);
-      if (!el) continue;
-      const fx = Math.abs(el.offsetLeft + el.offsetWidth / 2 - vx) / el.offsetWidth;
-      const fy = Math.abs(el.offsetTop + el.offsetHeight / 2 - vy) / el.offsetHeight;
-      const far = Math.max(fx, fy);
-      if (!best || far < best.far) best = { id: ex.id, far };
-    }
-    return best;
+    const el = items.current.get(id);
+    if (!world || !el) return null;
+    const w = world.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { left: r.left - w.left, top: r.top - w.top, width: r.width, height: r.height };
   };
+
+  /** Раскрытый пример виден не целиком — подвинуть холст, чтобы был виден (масштаб не меняется). */
+  const reveal = (id: string) => {
+    const world = worldRef.current;
+    const b = boxOf(id);
+    if (!world || !b) return;
+    const axis = (start: number, size: number, view: number) => {
+      if (size > view - 2 * MARGIN) return MARGIN - start;
+      if (start >= MARGIN && start + size <= view - MARGIN) return 0;
+      return (view - size) / 2 - start;
+    };
+    const dx = axis(b.left, b.width, world.clientWidth);
+    const dy = axis(b.top, b.height, world.clientHeight);
+    if (dx !== 0 || dy !== 0) glideBy(dx, dy);
+  };
+
+  const remember = (id: string) => {
+    const b = boxOf(id);
+    anchor.current = b ? { id, left: b.left, top: b.top } : null;
+  };
+
+  /** Раскрыть предмет (прежний раскрытый сворачивается). */
+  const openItem = (id: string) => {
+    if (openRef.current === id) {
+      reveal(id);
+      return;
+    }
+    stopGlide();
+    remember(id);
+    openRef.current = id;
+    setActiveScope(id);
+    setOpen(id);
+    log('open', { id });
+  };
+
+  /** Свернуть раскрытый предмет: снова основное пространство. */
+  const closeItem = () => {
+    const id = openRef.current;
+    if (!id) return;
+    stopGlide();
+    remember(id);
+    openRef.current = null;
+    setActiveScope('');
+    setOpen(null);
+    log('close', { id });
+  };
+
+  // Предмет раскрылся или свернулся: холст сдвигается, чтобы его левый верхний угол остался на месте.
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    anchor.current = null;
+    if (a) {
+      const b = boxOf(a.id);
+      if (b) pan(a.left - b.left, a.top - b.top);
+    }
+    if (open) reveal(open);
+    // Только при смене раскрытого предмета.
+  }, [open]);
 
   const goNeighbor = (dir: 1 | -1) => {
-    const from = activeRef.current ?? nearest()?.id;
-    const i = allItems.findIndex((ex) => ex.id === from);
-    const next = allItems[clamp(i + dir, 0, allItems.length - 1)];
-    if (next) goTo(next.id);
+    const cur = openRef.current;
+    if (cur) {
+      const i = allItems.findIndex((ex) => ex.id === cur);
+      const next = allItems[clamp(i + dir, 0, allItems.length - 1)];
+      if (next) openItem(next.id);
+      return;
+    }
+    // Ничего не раскрыто: ближайший предмет в эту сторону от середины экрана.
+    const world = worldRef.current;
+    if (!world) return;
+    const mid = world.clientWidth / 2;
+    const ahead = allItems.filter((ex) => {
+      const b = boxOf(ex.id);
+      if (!b) return false;
+      const c = b.left + b.width / 2;
+      return dir > 0 ? c >= mid - 1 : c <= mid + 1;
+    });
+    const next = dir > 0 ? ahead[0] : ahead[ahead.length - 1];
+    if (next) openItem(next.id);
   };
 
-  // Первый показ: встать перед предметом, у которого стоял в прошлый раз.
+  // Первый показ: все свёрнуты; холст там, где был в прошлый раз, или разделы посередине экрана.
   useLayoutEffect(() => {
-    const saved = localStorage.getItem(FOCUS_KEY);
-    const first = allItems.find((ex) => ex.id === saved) ?? allItems[0];
-    goTo(first.id, false);
+    const world = worldRef.current;
+    const plane = planeRef.current;
+    if (!loadCamera() && world && plane) {
+      cam.current = {
+        x: Math.max(MARGIN, (world.clientWidth - plane.offsetWidth) / 2),
+        y: Math.max(MARGIN, (world.clientHeight - plane.offsetHeight) / 2),
+        z: 1,
+      };
+    }
+    setActiveScope('');
+    applyCamera();
     // Только при первом показе.
   }, []);
 
-  // Окно браузера поменяло размер: предметы тоже, предмет перед зрителем остаётся в центре.
   useEffect(() => {
-    const onResize = () => setSize(itemSize());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  useLayoutEffect(() => {
-    if (activeRef.current) goTo(activeRef.current, false);
-    else layout();
-    // Только при смене размера предметов.
-  }, [size]);
+    const world = worldRef.current;
+    if (!world) return;
 
-  useEffect(() => {
+    // Колесо: двигаться (Shift — вбок); с Ctrl — масштаб вокруг указателя. Страница браузера при этом не масштабируется.
+    const onWheel = (e: WheelEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? world.clientHeight : 1;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        stopGlide();
+        const r = world.getBoundingClientRect();
+        zoomAt(cam.current.z * Math.exp(-e.deltaY * unit * 0.0015), e.clientX - r.left, e.clientY - r.top);
+        return;
+      }
+      // Консоль с длинным выводом прокручивается сама.
+      if (target?.closest('.console')) return;
+      e.preventDefault();
+      stopGlide();
+      let dx = e.deltaX * unit;
+      let dy = e.deltaY * unit;
+      if (e.shiftKey && dx === 0) {
+        dx = dy;
+        dy = 0;
+      }
+      pan(-dx, -dy);
+    };
+
     const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.repeat) return;
+      if (isTyping(e.target)) return;
+      if (e.ctrlKey || e.metaKey) {
+        if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '+' || e.key === '=') zoomStep(1);
+        else if (e.code === 'Minus' || e.code === 'NumpadSubtract' || e.key === '-') zoomStep(-1);
+        else return;
+        e.preventDefault();
+        return;
+      }
+      if (e.repeat || e.altKey) return;
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') goNeighbor(-1);
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') goNeighbor(1);
       else return;
       e.preventDefault();
     };
+
+    world.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKey);
-    const unregister = registerReplay('move', (rec) => {
-      const world = worldRef.current;
-      if (!world || typeof rec.x !== 'number' || typeof rec.y !== 'number') return;
-      cancelAnimationFrame(glide.current);
-      world.scrollLeft = rec.x;
-      world.scrollTop = rec.y;
-      layout();
+    const unregisterMove = registerReplay('move', (rec) => {
+      if (typeof rec.x !== 'number' || typeof rec.y !== 'number') return;
+      stopGlide();
+      setCamera({ x: rec.x, y: rec.y, z: typeof rec.z === 'number' ? rec.z : cam.current.z });
     });
+    const unregisterOpen = registerReplay('open', (rec) => {
+      if (typeof rec.id === 'string') openItem(rec.id);
+    });
+    const unregisterClose = registerReplay('close', () => closeItem());
     return () => {
+      world.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKey);
-      unregister();
-      cancelAnimationFrame(glide.current);
-      cancelAnimationFrame(frame.current);
+      unregisterMove();
+      unregisterOpen();
+      unregisterClose();
+      stopGlide();
+      cancelAnimationFrame(notify.current);
     };
     // Обработчики читают всё через ref.
   }, []);
@@ -225,12 +350,10 @@ export function World() {
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const target = e.target instanceof Element ? e.target : null;
-    // Внутри предмета перед зрителем — работа с примером, а не ходьба.
+    // Внутри раскрытого примера — работа с ним, а не перемещение.
     if (target?.closest('.item-on, button, input')) return;
-    const world = worldRef.current;
-    if (!world) return;
-    cancelAnimationFrame(glide.current);
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, left: world.scrollLeft, top: world.scrollTop, moved: false };
+    stopGlide();
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, camX: cam.current.x, camY: cam.current.y, moved: false };
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -243,10 +366,10 @@ export function World() {
       world.setPointerCapture(d.id);
       world.classList.add('world-drag');
     }
-    world.scrollLeft = d.left - (e.clientX - d.x);
-    world.scrollTop = d.top - (e.clientY - d.y);
+    setCamera({ x: d.camX + e.clientX - d.x, y: d.camY + e.clientY - d.y, z: cam.current.z });
   };
 
+  // Отпустил — холст остаётся там, где его оставили.
   const onPointerUp = () => {
     const d = drag.current;
     const world = worldRef.current;
@@ -258,59 +381,37 @@ export function World() {
     window.setTimeout(() => {
       suppressClick.current = false;
     }, 0);
-    // Отпустил рядом с предметом — встать перед ним.
-    const near = nearest();
-    if (near && near.far < 0.6) goTo(near.id);
-    else logMove();
   };
-
-  const wheelTimer = useRef(0);
-  const onWheel = (e: WheelEvent<HTMLDivElement>) => {
-    const target = e.target instanceof Element ? e.target : null;
-    // Над примером колесо прокручивает его код.
-    if (target?.closest('.item-on')) return;
-    const world = worldRef.current;
-    if (!world) return;
-    cancelAnimationFrame(glide.current);
-    world.scrollLeft += e.deltaX + e.deltaY;
-    window.clearTimeout(wheelTimer.current);
-    wheelTimer.current = window.setTimeout(logMove, 300);
-  };
-
-  const planeStyle = { '--item-w': `${size.w}px`, '--item-h': `${size.h}px` } as CSSProperties;
 
   const renderItem = (ex: Exhibit) => {
-    const on = active === ex.id;
+    const isOpen = open === ex.id;
     const Scene = ex.Scene;
     return (
       <div
         key={ex.id}
-        className={cx('item', on && 'item-on')}
+        className={cx('item', isOpen ? 'item-on' : 'item-shut')}
         data-scope={ex.id}
         ref={(el) => {
           if (el) items.current.set(ex.id, el);
           else items.current.delete(ex.id);
         }}
       >
-        <div
-          className="item-body"
-          ref={(el) => {
-            if (el) bodies.current.set(ex.id, el);
-            else bodies.current.delete(ex.id);
-          }}
-        >
-          <ScopeContext.Provider value={{ id: ex.id, active: on }}>
-            <Scene />
-          </ScopeContext.Provider>
-          {!on && (
+        <div className="item-body">
+          {isOpen ? (
+            <ScopeContext.Provider value={{ id: ex.id, active: true, onBack: closeItem }}>
+              <Scene />
+            </ScopeContext.Provider>
+          ) : (
             <div
-              className="item-catch"
-              data-id="item:go"
-              title="Нажми: подойти"
+              className="item-tile"
+              data-id="item:open"
+              title="Нажми: раскрыть"
               onClick={() => {
-                if (!suppressClick.current) goTo(ex.id);
+                if (!suppressClick.current) openItem(ex.id);
               }}
-            />
+            >
+              <CodeHead code={ex.code} />
+            </div>
           )}
         </div>
       </div>
@@ -321,12 +422,10 @@ export function World() {
     <div
       className="world"
       ref={worldRef}
-      onScroll={scheduleLayout}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onWheel={onWheel}
       onClickCapture={(e) => {
         // Это был конец перетаскивания, а не клик.
         if (!suppressClick.current) return;
@@ -334,25 +433,30 @@ export function World() {
         e.stopPropagation();
       }}
     >
-      <div className="plane" style={planeStyle}>
-        {zones.map((z) => (
-          <section key={z.id} className="zone">
-            <header className="zone-head">
-              <h2 className="zone-title">{z.title}</h2>
-              <p className="zone-sub">Раздел учебника</p>
-            </header>
-            <div className="zone-topics">
-              {z.topics.map((t) => (
-                <div key={t.title} className="topic">
-                  <h3 className="topic-title">{t.title}</h3>
-                  <div className="topic-items">{t.items.map(renderItem)}</div>
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
+      <div className="camera" ref={cameraRef}>
+        <div className="plane" ref={planeRef}>
+          {zones.map((z) => (
+            <section key={z.id} className="zone">
+              <header className="zone-head">
+                <h2 className="zone-title">{z.title}</h2>
+                <p className="zone-sub">Раздел учебника</p>
+              </header>
+              <div className="zone-topics">
+                {z.topics.map((t) => (
+                  <div key={t.title} className="topic">
+                    <h3 className="topic-title">{t.title}</h3>
+                    <div className="topic-items">{t.items.map(renderItem)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       </div>
-      <p className="world-help">← → или A D — к соседнему предмету · тяни фон или колесо — двигаться · клик по предмету — подойти</p>
+      <p className="world-help">
+        клик по предмету — раскрыть · тяни фон или колесо — двигаться · Ctrl + «+» / «−» или Ctrl + колесо — масштаб{' '}
+        <span ref={zoomLabel}>100%</span>
+      </p>
     </div>
   );
 }

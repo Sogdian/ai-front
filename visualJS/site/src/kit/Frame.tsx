@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { log } from './log';
 import { useScope } from './scope';
+import { getZoom } from './zoom';
 
 /** Размер окна хранится отдельно для каждого предмета мира. */
 const storageKey = (scope: string) => `jsplaybook.frame.${scope}`;
@@ -35,7 +36,8 @@ interface DragState {
 }
 
 /**
- * Окно сцены. Размер меняется уголком справа внизу и хранится в localStorage.
+ * Окно сцены: по размеру содержимого, код виден целиком. Уголком справа внизу окно можно увеличить,
+ * размер хранится в localStorage.
  * Клик по пустому месту страницы вызывает onEmptyClick (сцена снимает выделение).
  */
 export function Frame({ children, onEmptyClick }: { children: ReactNode; onEmptyClick: () => void }) {
@@ -76,9 +78,11 @@ export function Frame({ children, onEmptyClick }: { children: ReactNode; onEmpty
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d) return;
+    // Холст может быть уменьшен или увеличен: экранные пиксели переводятся в размер окна.
+    const z = getZoom();
     const next = {
-      w: Math.max(MIN_W, Math.round(d.w + e.clientX - d.x)),
-      h: Math.max(MIN_H, Math.round(d.h + e.clientY - d.y)),
+      w: Math.max(MIN_W, Math.round((d.w + e.clientX - d.x) / z)),
+      h: Math.max(MIN_H, Math.round((d.h + e.clientY - d.y) / z)),
     };
     sizeRef.current = next;
     setSize(next);
@@ -97,7 +101,8 @@ export function Frame({ children, onEmptyClick }: { children: ReactNode; onEmpty
     <main
       ref={ref}
       className="frame"
-      style={size ? { width: size.w, height: size.h, minHeight: MIN_H, flex: 'none' } : undefined}
+      // Размер уголком — только «не меньше»: код и память всегда видны целиком, без прокрутки.
+      style={size ? { minWidth: size.w, minHeight: size.h, flex: 'none' } : undefined}
     >
       {children}
       <div

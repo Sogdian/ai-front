@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { anchor, getAnchor, rectOf } from '../../kit/anchors';
+import { BackButton } from '../../kit/BackButton';
 import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
 import { cancelFlights, flyAlong, pulseAlong } from '../../kit/flight';
@@ -493,7 +494,10 @@ export function VariablesScene() {
     <SceneContext.Provider value={api}>
       <Frame onEmptyClick={() => setSelected(null)}>
         <div className="toolbar">
-          <span className="label">Нажимай на слова кода и на ячейки памяти · значения можно тянуть</span>
+          <div className="toolbar-left">
+            <BackButton />
+            <span className="label">Нажимай на слова кода и на ячейки памяти · значения можно тянуть</span>
+          </div>
           <div className="toolbar-right">
             <span className={cx('status', busy && 'status-busy')}>{busy ? 'Выполняется' : 'Готово'}</span>
             <button data-id="btn:reset" className="chip" onClick={reset}>

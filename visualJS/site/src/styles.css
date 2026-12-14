@@ -85,22 +85,24 @@ html,
   cursor: grabbing;
 }
 
-/* пол: крупная сетка; поля по краям — чтобы крайний предмет можно было поставить в центр */
+/* холст, как в Figma: гладкий, без сетки; сдвиг и масштаб ставит World (transform) */
+.camera {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
 .plane {
   display: flex;
   align-items: flex-start;
-  gap: 220px;
+  gap: 120px;
   width: max-content;
-  padding: 50vh 50vw;
-  background:
-    linear-gradient(rgba(62, 197, 255, 0.05) 1px, transparent 1px) 0 0 / 64px 64px,
-    linear-gradient(90deg, rgba(62, 197, 255, 0.05) 1px, transparent 1px) 0 0 / 64px 64px,
-    var(--bg);
 }
 
 /* раздел учебника — область на полу */
 .zone {
-  padding: 30px 90px 90px;
+  padding: 30px 60px 60px;
   border: 1px dashed var(--line);
   border-radius: 12px;
   background: rgba(62, 197, 255, 0.025);
@@ -131,7 +133,7 @@ html,
 
 .zone-topics {
   display: flex;
-  gap: 160px;
+  gap: 90px;
 }
 
 .topic-title {
@@ -144,10 +146,10 @@ html,
 
 .topic-items {
   display: flex;
-  gap: 140px;
+  gap: 48px;
 }
 
-/* предмет: раскрытый пример — объёмная плита */
+/* предмет: пример — объёмная плита (свёрнутый — плитка с первой строкой кода) */
 .item {
   position: relative;
   cursor: auto;
@@ -174,27 +176,43 @@ html,
     40px 46px 60px rgba(0, 0, 0, 0.75);
 }
 
+/* окно раскрытого примера — по размеру содержимого: код виден целиком, без полос прокрутки */
 .item .frame {
-  width: var(--item-w);
-  height: var(--item-h);
+  width: max-content;
+  min-width: 900px;
+  max-width: none;
   min-height: 0;
   flex: none;
   background-color: #02070b;
 }
 
-.item-catch {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  border-radius: 5px;
-  cursor: pointer;
-  transition: box-shadow 0.2s;
+.item .code {
+  flex: none;
+  overflow: visible;
 }
 
-.item-catch:hover {
-  box-shadow:
-    inset 0 0 0 2px var(--line-bright),
-    0 0 30px rgba(62, 197, 255, 0.25);
+/* свёрнутый предмет: плитка с первой строкой кода */
+.item-tile {
+  padding: 20px 26px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #02070b;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.item-tile:hover {
+  border-color: var(--line-bright);
+  box-shadow: 0 0 30px rgba(62, 197, 255, 0.25);
+}
+
+.tile-code {
+  font-family: var(--mono);
+  font-size: 16px;
 }
 
 .world-help {
@@ -337,6 +355,13 @@ html,
   gap: 16px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--line-soft);
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
 }
 
 .toolbar-right {

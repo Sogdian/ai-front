@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { anchor, getAnchor, rectOf } from '../../kit/anchors';
+import { BackButton } from '../../kit/BackButton';
 import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
 import { cancelFlights, flyAlong, pulseAlong, type Tone } from '../../kit/flight';
@@ -460,7 +461,10 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     <SceneContext.Provider value={api}>
       <Frame onEmptyClick={() => setSelected(null)}>
         <div className="toolbar">
-          <span className="label">Нажимай на слова кода и на ячейки памяти</span>
+          <div className="toolbar-left">
+            <BackButton />
+            <span className="label">Нажимай на слова кода и на ячейки памяти</span>
+          </div>
           <div className="toolbar-right">
             <span className={cx('status', busy && 'status-busy')}>{busy ? 'Выполняется' : 'Готово'}</span>
             <button data-id="btn:reset" className="chip" onClick={reset}>
