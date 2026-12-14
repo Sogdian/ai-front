@@ -442,19 +442,32 @@ export function World() {
                 <p className="zone-sub">Раздел учебника</p>
               </header>
               <div className="zone-topics">
-                {z.topics.map((t) => (
-                  <div key={t.title} className="topic">
-                    <h3 className="topic-title">{t.title}</h3>
-                    <div className="topic-items">{t.items.map(renderItem)}</div>
-                  </div>
-                ))}
+                {z.topics.map((t) => {
+                  // Клик по названию темы сворачивает раскрытый пример этой темы.
+                  const openHere = t.items.some((ex) => ex.id === open);
+                  return (
+                    <div key={t.title} className="topic">
+                      <h3
+                        className={cx('topic-title', openHere && 'topic-title-on')}
+                        data-id={`topic:${t.title}`}
+                        title={openHere ? 'Нажми: свернуть пример' : undefined}
+                        onClick={() => {
+                          if (openHere && !suppressClick.current) closeItem();
+                        }}
+                      >
+                        {t.title}
+                      </h3>
+                      <div className="topic-items">{t.items.map(renderItem)}</div>
+                    </div>
+                  );
+                })}
               </div>
             </section>
           ))}
         </div>
       </div>
       <p className="world-help">
-        клик по предмету — раскрыть · тяни фон или колесо — двигаться · Ctrl + «+» / «−» или Ctrl + колесо — масштаб{' '}
+        клик по предмету — раскрыть · по названию темы — свернуть · тяни фон или колесо — двигаться · Ctrl + «+» / «−» или Ctrl + колесо — масштаб{' '}
         <span ref={zoomLabel}>100%</span>
       </p>
     </div>
