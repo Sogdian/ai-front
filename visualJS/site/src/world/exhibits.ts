@@ -7,6 +7,8 @@ import { VariablesScene } from '../topics/variables/VariablesScene';
 /** Предмет: пример-функция. По умолчанию свёрнут, раскрывается кликом. */
 export interface Exhibit {
   id: string;
+  /** Подпись над предметом: чем этот пример отличается от соседних. */
+  caption: string;
   /** Первая строка кода: её видно, пока предмет свёрнут. */
   code: string;
   Scene: ComponentType;
@@ -32,7 +34,14 @@ export const zones: Zone[] = [
     topics: [
       {
         title: 'Переменные и функции',
-        items: [{ id: 'variables', code: 'const name = "Аня"; …', Scene: VariablesScene }],
+        items: [
+          {
+            id: 'variables',
+            caption: 'const не меняется, let меняется, функция работает по шагам',
+            code: 'const name = "Аня"; …',
+            Scene: VariablesScene,
+          },
+        ],
       },
     ],
   },
@@ -43,9 +52,24 @@ export const zones: Zone[] = [
       {
         title: 'Цикл for..in',
         items: [
-          { id: 'for-in-keys', code: 'const showKeys = () => { … }', Scene: ShowKeys },
-          { id: 'for-in-values', code: 'const showValues = () => { … }', Scene: ShowValues },
-          { id: 'for-in-order', code: 'const showOrder = () => { … }', Scene: ShowOrder },
+          {
+            id: 'for-in-keys',
+            caption: 'Цикл достаёт ключи — имена свойств',
+            code: 'const showKeys = () => { … }',
+            Scene: ShowKeys,
+          },
+          {
+            id: 'for-in-values',
+            caption: 'Значение свойства по ключу: house[key]',
+            code: 'const showValues = () => { … }',
+            Scene: ShowValues,
+          },
+          {
+            id: 'for-in-order',
+            caption: 'Ключи-числа идут по возрастанию, а не как в коде',
+            code: 'const showOrder = () => { … }',
+            Scene: ShowOrder,
+          },
         ],
       },
     ],

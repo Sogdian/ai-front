@@ -195,6 +195,22 @@ html,
   overflow: visible;
 }
 
+/* подпись над предметом: чем пример отличается от соседних */
+.item-caption {
+  max-width: 340px;
+  margin: 0 0 12px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.35;
+  /* место под две строки: плитки соседних примеров стоят на одной высоте */
+  min-height: 2.7em;
+}
+
+.item-on .item-caption {
+  max-width: none;
+}
+
 /* свёрнутый предмет: плитка с первой строкой кода */
 .item-tile {
   padding: 20px 26px;

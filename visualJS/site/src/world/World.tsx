@@ -396,6 +396,7 @@ export function World() {
           else items.current.delete(ex.id);
         }}
       >
+        <p className="item-caption">{ex.caption}</p>
         <div className="item-body">
           {isOpen ? (
             <ScopeContext.Provider value={{ id: ex.id, active: true, onBack: () => closeItems([ex.id]) }}>
