@@ -1,10 +1,10 @@
-# Сайт jsPlaybook (visualJS/site) на GitHub Pages: собирается и выкладывается при каждой отправке master,
+# Сайт jsPlaybook (visualJS/site) на GitHub Pages: собирается и выкладывается при каждой отправке веток jsplaybook и master,
 # если менялся сайт или этот файл. Адрес: https://<владелец>.github.io/<репозиторий>/
 name: jsPlaybook на GitHub Pages
 
 on:
   push:
-    branches: [master]
+    branches: [jsplaybook, master]
     paths:
       - 'visualJS/site/**'
       - '.github/workflows/jsplaybook-pages.yml'
