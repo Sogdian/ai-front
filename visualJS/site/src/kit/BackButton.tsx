@@ -6,7 +6,7 @@ export function BackButton() {
   if (!onBack) return null;
   return (
     <button data-id="item:back" className="chip" onClick={onBack}>
-      ← В основное пространство
+      ← Назад
     </button>
   );
 }
