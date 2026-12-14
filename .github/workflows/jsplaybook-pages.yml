@@ -1,0 +1,50 @@
+# Сайт jsPlaybook (visualJS/site) на GitHub Pages: собирается и выкладывается при каждой отправке master,
+# если менялся сайт или этот файл. Адрес: https://<владелец>.github.io/<репозиторий>/
+name: jsPlaybook на GitHub Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'visualJS/site/**'
+      - '.github/workflows/jsplaybook-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: visualJS/site
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: visualJS/site/package-lock.json
+      - run: npm ci
+      # Сайт лежит не в корне домена, а в папке с именем репозитория.
+      - run: npm run build -- --base=/${{ github.event.repository.name }}/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: visualJS/site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

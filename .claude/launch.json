@@ -4,7 +4,7 @@
     {
       "name": "jsplaybook-site",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "E:/Work/ai-front-jsplaybook/visualJS/site", "run", "dev"],
+      "runtimeArgs": ["--prefix", "E:/Work/ai-front/visualJS/site", "run", "dev"],
       "port": 5180
     }
   ]
