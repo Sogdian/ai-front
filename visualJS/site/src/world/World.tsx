@@ -16,7 +16,7 @@ const Z_MIN = 0.1;
 const Z_MAX = 4;
 /** Во сколько раз меняет масштаб одно нажатие Ctrl + «+» / «−». */
 const Z_STEP = 1.25;
-/** Отступ от края экрана, когда раскрытый пример выводится на экран. */
+/** Отступ от края экрана, когда ← → подводят холст к предмету. */
 const MARGIN = 40;
 
 /** Где холст на экране: сдвиг и масштаб. */
@@ -105,7 +105,7 @@ export function World() {
   /** Предмет, от которого ← → ищут соседа: последний раскрытый или тот, к которому перешли. */
   const focus = useRef<string | null>(null);
   /** Где был предмет до раскрытия или сворачивания: после него холст сдвигается, чтобы предмет остался на месте. */
-  const anchor = useRef<{ id: string; left: number; top: number; show: boolean } | null>(null);
+  const anchor = useRef<{ id: string; left: number; top: number } | null>(null);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
   const glide = useRef(0);
@@ -184,17 +184,13 @@ export function World() {
     return { left: r.left - w.left, top: r.top - w.top, width: r.width, height: r.height };
   };
 
-  /**
-   * Подвинуть холст к предмету (масштаб не меняется): по середине экрана, а если не влезает — от левого верхнего угла.
-   * onlyIfHidden — не двигать, если предмет и так виден целиком.
-   */
-  const showItem = (id: string, onlyIfHidden: boolean) => {
+  /** ← →: подвинуть холст к предмету (масштаб не меняется): по середине экрана, а если не влезает — от левого верхнего угла. */
+  const showItem = (id: string) => {
     const world = worldRef.current;
     const b = boxOf(id);
     if (!world || !b) return;
     const axis = (start: number, size: number, view: number) => {
       if (size > view - 2 * MARGIN) return MARGIN - start;
-      if (onlyIfHidden && start >= MARGIN && start + size <= view - MARGIN) return 0;
       return (view - size) / 2 - start;
     };
     const dx = axis(b.left, b.width, world.clientWidth);
@@ -203,20 +199,17 @@ export function World() {
   };
 
   /** Запомнить, где предмет сейчас: после раскрытия или сворачивания он останется там же. */
-  const remember = (id: string, show: boolean) => {
+  const remember = (id: string) => {
     const b = boxOf(id);
-    anchor.current = b ? { id, left: b.left, top: b.top, show } : null;
+    anchor.current = b ? { id, left: b.left, top: b.top } : null;
   };
 
-  /** Раскрыть предмет. Другие раскрытые остаются раскрытыми. */
+  /** Раскрыть предмет на его месте: видимая область не двигается. Другие раскрытые остаются раскрытыми. */
   const openItem = (id: string) => {
     focus.current = id;
-    if (openRef.current.includes(id)) {
-      showItem(id, true);
-      return;
-    }
+    if (openRef.current.includes(id)) return;
     stopGlide();
-    remember(id, true);
+    remember(id);
     openRef.current = [...openRef.current, id];
     setOpen(openRef.current);
     log('open', { id });
@@ -227,7 +220,7 @@ export function World() {
     const shut = ids.filter((id) => openRef.current.includes(id));
     if (shut.length === 0) return;
     stopGlide();
-    remember(shut[0], false);
+    remember(shut[0]);
     openRef.current = openRef.current.filter((id) => !shut.includes(id));
     setOpen(openRef.current);
     for (const id of shut) log('close', { id });
@@ -240,7 +233,6 @@ export function World() {
     if (!a) return;
     const b = boxOf(a.id);
     if (b) pan(a.left - b.left, a.top - b.top);
-    if (a.show) showItem(a.id, true);
     // Только при смене раскрытых предметов.
   }, [open]);
 
@@ -266,7 +258,7 @@ export function World() {
     }
     if (!next) return;
     focus.current = next.id;
-    showItem(next.id, false);
+    showItem(next.id);
   };
 
   // Первый показ: все свёрнуты; холст там, где был в прошлый раз, или разделы посередине экрана.
