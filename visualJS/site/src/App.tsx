@@ -2,18 +2,40 @@ import { useRef, useState } from 'react';
 import { cx } from './kit/cx';
 import { shake } from './kit/motion';
 import { setSoundEnabled } from './kit/sfx';
+import { SettingField } from './kit/SettingField';
 import { getLevel, LEVEL_MAX, LEVEL_MIN, levelText, parseLevel, setLevel } from './kit/speed';
+import {
+  getCodeSize,
+  getLineHeight,
+  LH_MAX,
+  LH_MIN,
+  LH_STEP,
+  lineHeightText,
+  parseLineHeight,
+  parseSize,
+  setCodeSize,
+  setLineHeight,
+  SIZE_MAX,
+  SIZE_MIN,
+  sizeText,
+} from './kit/textSize';
 import { World } from './world/World';
 
 const SPEED_TITLE =
   '0 — обычная скорость. «+» ускоряет, «−» замедляет: +2 — вдвое быстрее, −2 — вдвое медленнее ' +
   `(от ${levelText(LEVEL_MIN)} до ${levelText(LEVEL_MAX)}). Можно ввести число и нажать Enter`;
+const SIZE_TITLE = `Размер шрифта кода и консоли, px (от ${SIZE_MIN} до ${SIZE_MAX}). Можно ввести число и нажать Enter`;
+const LH_TITLE =
+  `Высота строки кода — во сколько раз выше шрифта (от ${lineHeightText(LH_MIN)} до ${lineHeightText(LH_MAX)}). ` +
+  'Можно ввести число и нажать Enter';
 
 export function App() {
   const [sound, setSound] = useState(true);
   const [level, setLevelState] = useState(getLevel);
   const [levelInput, setLevelInput] = useState(() => levelText(getLevel()));
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const [codeSize, setCodeSizeState] = useState(getCodeSize);
+  const [lineHeight, setLineHeightState] = useState(getLineHeight);
 
   const applyLevel = (v: number) => {
     setLevel(v);
@@ -44,6 +66,36 @@ export function App() {
       <header className="topbar">
         <div className="logo">JS PLAYBOOK</div>
         <div className="topbar-fill" />
+        <SettingField
+          id="font"
+          label="Шрифт"
+          title={SIZE_TITLE}
+          value={codeSize}
+          min={SIZE_MIN}
+          max={SIZE_MAX}
+          step={1}
+          text={sizeText}
+          parse={parseSize}
+          onApply={(v) => {
+            setCodeSize(v);
+            setCodeSizeState(getCodeSize());
+          }}
+        />
+        <SettingField
+          id="line"
+          label="Строка"
+          title={LH_TITLE}
+          value={lineHeight}
+          min={LH_MIN}
+          max={LH_MAX}
+          step={LH_STEP}
+          text={lineHeightText}
+          parse={parseLineHeight}
+          onApply={(v) => {
+            setLineHeight(v);
+            setLineHeightState(getLineHeight());
+          }}
+        />
         <div className="speed" title={SPEED_TITLE}>
           Скорость
           <button
