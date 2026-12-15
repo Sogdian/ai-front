@@ -15,7 +15,7 @@ import { useRun, useRunControl } from '../../kit/run';
 import { ConsolePanel, Hover, Line, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { roundedPath, wirePath, type Pt } from '../../kit/routes';
 import { SceneContext, type Doc, type HoverInfo, type SceneApi } from '../../kit/scene';
-import { GLOBAL_DOC, HEAP_DOC, LocalStoragePanel, SCOPES_DOC, STACK_DOC } from '../../kit/memory';
+import { GLOBAL_DOC, HEAP_DOC, LocalStoragePanel, outerDoc, RAM_DOC, STACK_DOC } from '../../kit/memory';
 import { useScope } from '../../kit/scope';
 import { sfx } from '../../kit/sfx';
 import { Tok } from '../../kit/Tok';
@@ -317,17 +317,28 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     },
     fnHeap: {
       code: '@2 () => { … }',
-      text: 'Объект функции в куче: в нём код функции и ссылка на область, где её объявили (глобальную).',
+      text:
+        'Объект функции в куче: в нём код функции и ссылка на область, где функцию написали (глобальную). ' +
+        'При вызове эта область станет внешней для вызова — неважно, откуда функцию вызвали.',
     },
     callHeading: {
-      text: `Область вызова ${fn}(): создаётся при каждом вызове и исчезает, когда функция закончила. Здесь живут её параметры и локальные переменные; внешняя для неё — глобальная.`,
+      text:
+        `Запись вызова ${fn}() на стеке: создаётся при каждом вызове и снимается, когда функция закончила. ` +
+        'В ней область вызова — параметры и локальные переменные функции (у этой их нет) — и блоки внутри неё. ' +
+        'В DevTools — раздел Local.',
     },
     blockHeading: {
-      text: 'Область блока for: здесь живёт key. С let каждый шаг цикла получает свою новую область. В DevTools — раздел Block.',
+      text:
+        'Область блока for: здесь живёт key. Лежит в записи стека, потому что после цикла key никому не нужна. ' +
+        'С let каждый шаг цикла получает свою новую область. В DevTools — раздел Block.',
     },
     memKey: { code: 'let key: string', text: 'key получает имена свойств по очереди.', act: PICK },
     stackFn: { code: `${fn}()`, text: `Сейчас выполняется ${fn}: её вызвали из глобального кода.` },
-    stackGlobal: { text: 'Глобальный код — нижняя запись стека: с него начинается выполнение скрипта. Здесь он вызывает пример.' },
+    stackGlobal: {
+      text:
+        'Глобальный код — нижняя запись стека: с него начинается выполнение скрипта. ' +
+        'Его переменные (house, showKeys) лежат не здесь, а в куче — в объекте «Глобальная область».',
+    },
     busy: `Выполняется. Остановить: нажми на ${fn} или for`,
   };
   const stopping = (doc: Doc): Doc => ({ ...doc, act: STOP });
@@ -568,7 +579,9 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     </Tok>
   );
 
-  const blockScope: ReactNode = loop ? (
+  // Внешняя для блока for: вызов функции, а если цикл запущен сам по себе — глобальная.
+  const blockOuter = task === 'call' ? `вызов ${fn}()` : 'глобальная';
+  const blockScope: ReactNode = loop && (
     <div className={cx('scope', loop.closing && 'scope-out')}>
       <Hover as="h4" className="label label-green" doc={HINT.blockHeading}>
         Область блока for{loop.step > 0 && ` · шаг ${loop.step} из ${loop.total}`}
@@ -584,13 +597,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
         live
         onActivate={() => select('key')}
       />
-    </div>
-  ) : (
-    <div className="scope scope-idle">
-      <Hover as="h4" className="label" doc={HINT.blockHeading}>
-        Область блока for
-      </Hover>
-      <p className="scope-note">Пока пусто: создаётся, когда цикл начинает работу.</p>
+      <Outer to={blockOuter} />
     </div>
   );
 
@@ -779,31 +786,43 @@ export function ForInExample({ config }: { config: ForInConfig }) {
           </div>
 
           <aside className="side">
-            <section className="stack">
-              <Hover as="h3" className="label" doc={STACK_DOC}>
-                Стек вызовов
+            <section className="place">
+              <Hover as="h3" className="label place-title" doc={RAM_DOC}>
+                Оперативная память вкладки
               </Hover>
-              {task === 'call' && (
-                <Hover as="div" className="stack-row stack-top" doc={HINT.stackFn}>
-                  {fn}()
-                </Hover>
-              )}
-              {busy ? (
-                <Hover as="div" className={cx('stack-row', task !== 'call' && 'stack-top')} doc={HINT.stackGlobal}>
-                  глобальный код
-                </Hover>
-              ) : (
-                <div className="stack-empty">пусто: код не выполняется</div>
-              )}
-            </section>
 
-            <section className="mem">
-              <Hover as="h3" className="label" doc={SCOPES_DOC}>
-                Области видимости
+              <section className="stack">
+                <Hover as="h4" className="label" doc={STACK_DOC}>
+                  Стек вызовов
+                </Hover>
+                {task === 'call' && (
+                  <div className="stack-frame stack-top">
+                    <Hover as="div" className="stack-head" doc={HINT.callHeading}>
+                      {fn}()
+                    </Hover>
+                    {blockScope}
+                    <Outer to="глобальная (в куче)" />
+                  </div>
+                )}
+                {busy ? (
+                  <div className={cx('stack-frame', task !== 'call' && 'stack-top')}>
+                    <Hover as="div" className="stack-head" doc={HINT.stackGlobal}>
+                      глобальный код
+                    </Hover>
+                    {task !== 'call' && blockScope}
+                  </div>
+                ) : (
+                  <div className="stack-empty">пусто: код не выполняется</div>
+                )}
+              </section>
+
+              <section className="mem">
+              <Hover as="h4" className="label" doc={HEAP_DOC}>
+                Куча
               </Hover>
               <div className="scope scope-global">
                 <Hover as="h4" className="label" doc={GLOBAL_DOC}>
-                  Глобальная
+                  Глобальная область
                 </Hover>
                 <Cell
                   id="mem:obj"
@@ -827,24 +846,8 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                   live
                   onActivate={() => toggle('call')}
                 />
-                {task === 'call' ? (
-                  <div className="scope">
-                    <Hover as="h4" className="label label-green" doc={HINT.callHeading}>
-                      Вызов {fn}()
-                    </Hover>
-                    <p className="scope-note">Своих переменных нет: у {fn} нет параметров.</p>
-                    {blockScope}
-                  </div>
-                ) : (
-                  blockScope
-                )}
+                <Outer to={null} />
               </div>
-            </section>
-
-            <section className="mem">
-              <Hover as="h3" className="label" doc={HEAP_DOC}>
-                Куча
-              </Hover>
               <div className="obj">
                 <Hover as="h4" className="label heap-head" doc={HINT.objHeading}>
                   <span className="heap-id">@1</span> Object · на него ссылается {obj}
@@ -873,7 +876,11 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                   <span className="heap-id">@2</span> Function · на неё ссылается {fn}
                 </Hover>
                 <code className="heap-code">() =&gt; {'{ … }'}</code>
+                <Hover as="p" className="scope-note" doc={HINT.fnHeap}>
+                  запомнила область, где написана: глобальная
+                </Hover>
               </div>
+              </section>
             </section>
 
             <LocalStoragePanel />
@@ -884,5 +891,14 @@ export function ForInExample({ config }: { config: ForInConfig }) {
       <Wires wires={wires} edgeId="panel:code" />
       <Hint info={hover} busy={busy} busyText={HINT.busy} />
     </SceneContext.Provider>
+  );
+}
+
+/** Подпись под областью: куда движок пойдёт искать имя, если не найдёт здесь. */
+function Outer({ to }: { to: string | null }) {
+  return (
+    <Hover as="p" className="scope-outer" doc={outerDoc(to)}>
+      {to ? `↑ внешняя: ${to}` : 'внешней нет'}
+    </Hover>
   );
 }

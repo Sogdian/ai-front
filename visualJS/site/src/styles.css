@@ -916,6 +916,54 @@ html,
   gap: 6px;
 }
 
+/* место в компьютере: оперативная память вкладки, диск */
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.place-title {
+  color: var(--ui);
+}
+
+/* запись стека: в ней области вызова и блока */
+.stack-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0.3em 0.6em 0.4em;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  animation: lineIn 0.25s both;
+}
+
+.stack-frame.stack-top {
+  border-color: var(--run);
+  box-shadow: 0 0 10px rgba(74, 136, 199, 0.25);
+}
+
+.stack-head {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: calc(var(--code-size, 14px) * 0.9);
+}
+
+.stack-top > .stack-head {
+  color: var(--run);
+}
+
+/* куда движок пойдёт искать имя дальше */
+.scope-outer {
+  margin: 0;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
 /* глобальная область есть всегда: рамка без появления */
 .scope-global {
   border-style: solid;

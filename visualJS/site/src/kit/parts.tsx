@@ -48,7 +48,7 @@ export function Hover({
   className,
   children,
 }: {
-  as?: 'span' | 'div' | 'h3' | 'h4';
+  as?: 'span' | 'div' | 'h3' | 'h4' | 'p';
   doc: HintContent;
   className?: string;
   children?: ReactNode;
