@@ -1,29 +1,39 @@
 import { cx } from './cx';
 import { setPaused, stopRun, useRun } from './run';
 
-/** Кнопки над окном примера: пауза (и продолжение) и остановка выполнения. Пока ничего не выполняется — неактивны. */
+/** Значки над окном примера: пауза (и продолжение) и остановка. Пока ничего не выполняется — неактивны. */
 export function RunControls({ scope }: { scope: string }) {
   const { busy, paused } = useRun(scope);
   return (
     <div className="run-controls">
       <button
         data-id="run:pause"
-        className={cx('chip', paused && 'chip-on')}
+        className={cx('chip icon-btn', paused && 'chip-on')}
         disabled={!busy}
-        title={paused ? 'Продолжить с того же места' : 'Остановить движение на месте'}
+        title={paused ? 'Продолжить' : 'Пауза'}
         onClick={() => setPaused(scope, !paused)}
       >
-        {paused ? '▶ Продолжить' : '❚❚ Пауза'}
+        {paused ? '▶' : '❚❚'}
       </button>
-      <button
-        data-id="run:stop"
-        className="chip"
-        disabled={!busy}
-        title="Прервать выполнение"
-        onClick={() => stopRun(scope)}
-      >
-        ■ Стоп
+      <button data-id="run:stop" className="chip icon-btn" disabled={!busy} title="Стоп" onClick={() => stopRun(scope)}>
+        ■
       </button>
     </div>
+  );
+}
+
+const STATUS = ['Готово', 'Выполняется', 'Пауза'] as const;
+
+/** Состояние в панели окна. Все слова лежат друг на друге, видно одно: ширина окна не прыгает. */
+export function RunStatus({ busy, paused }: { busy: boolean; paused: boolean }) {
+  const current = paused ? 'Пауза' : busy ? 'Выполняется' : 'Готово';
+  return (
+    <span className={cx('status', busy && 'status-busy', paused && 'status-paused')}>
+      {STATUS.map((s) => (
+        <span key={s} className={cx('status-word', s !== current && 'status-hidden')}>
+          {s}
+        </span>
+      ))}
+    </span>
   );
 }
