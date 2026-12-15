@@ -283,10 +283,5 @@ const downloadTemplate = async () => {
 - **`useQuery` в цикле или по условию** — нарушает правило хуков; для списка — `useQueries`, для условия — `enabled`/`skipToken`.
 - **Ждать, что сброс таблицы что-то изменит** — у таблиц УТК и так `staleTime: 0`.
 
-## Презентация
-
-[TanStack Query в Taxmon.Front](https://claude.ai/artifact/BP9QcrTUzRKPcQE1TwiLiF) — 15 слайдов, 2026-11-16.
-Соответствие разделов слайдам: §1 → `map`; §2 → `settings`, `stale`; §3 → `key`; §4 → `hook`, `skip`;
-§5 → `mutation`, `invalidate`, `case`; §6 → `meta`; §7 → `tables`; §9 → `devtools`; §10 → `cheat`; §11 → `traps`.
-Номера страниц в подвалах вписаны руками: вставляешь слайд в середину — сдвигай номера у следующих.
-Обновлять через инструмент Artifact по ссылке: `read` файла `project/slides/<id>.html`, правка, публикация в тот же `url`.
+> По скиллу есть презентация оператора — `memory/references.md`, «Учебные презентации». Меняешь
+> содержание скилла — в той же сессии обнови затронутые слайды.
