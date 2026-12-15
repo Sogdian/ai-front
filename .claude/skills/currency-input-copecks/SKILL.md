@@ -20,7 +20,7 @@ description: |
 Поля модели с именами `*Copecks` хранят **целое число копеек**. Если положить значение из
 `CurrencyInput` в стор как есть, туда уедут рубли с дробной частью — `123.45` вместо `12345`.
 
-Известные денежные поля `UserDocumentBody` (проверено 2026-08-04): `pudSumCopecks`, `pudTaxSumCopecks`,
+Денежные поля `UserDocumentBody` на момент разбора (сверять с типом): `pudSumCopecks`, `pudTaxSumCopecks`,
 `sumInCurrencyUnits`. Все объявлены как `?: number`, то есть `number | undefined`, `null` невозможен.
 
 ## Условия / триггеры
@@ -103,4 +103,4 @@ npx eslint "src/путь/к/файлу.tsx"
 - Не каждый `CurrencyInput` в проекте про копейки — их больше двадцати. Смотреть на имя поля модели (`*Copecks`) и на то, что реально уходит на сервер.
 - `!= undefined` (нестрогое) ловит и `null`, и `undefined`: в спецификации `null == undefined` даёт `true`, и это единственная такая пара. Для поля типа `number | undefined` точнее строгое `!== undefined`.
 - Правило `eqeqeq` в проекте не настроено, оба варианта проходят линтер.
-- Разбор языковой части — `memory/2026/results/js-ts-gaps-results.md`, запись от 2026-08-04. Результат задачи — `memory/2026/results/react-base-results.md`, TM-7669.
+- Разбор языковой части — `memory/2026/results/js-ts-gaps-results.md`, запись TM-7669. Результат задачи — `memory/2026/results/react-base-results.md`, TM-7669.

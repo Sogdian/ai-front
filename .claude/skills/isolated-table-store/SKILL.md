@@ -141,11 +141,9 @@ const checkedRowIds = store(useShallow(state => state.checkedRowIds));
   не просто «теряется» — она меняет запрос другой таблицы.
 - **Сброс фильтров пишет в браузерное хранилище по `tableKey` своего стора** (`saveFilters`).
   До починки сброс из панели затирал сохранённые фильтры чужой таблицы.
-- **Где стоит провайдер (на 2026-09-16).** Единственное место — каркас `EntityPickerSidePage`
-  (`Commons/EntityPickerSidePage`). Прежние точки — `ChooseDocumentsSidePage`
-  (`PublishInquiryCardPage`) и `SelectionSidePageTable` (`CreateDocumentPage`) — переведены
-  на каркас в TM-7806, второй компонент удалён. Страницы реестров на изолированный стор
-  ещё не переведены — это незавершённая миграция соседней фичи (TM-7410). Перепроверять список:
+- **Где стоит провайдер.** На момент разбора — только каркас `EntityPickerSidePage`
+  (`Commons/EntityPickerSidePage`); страницы реестров на изолированный стор не переведены
+  (незавершённая миграция, TM-7410). Список меняется — перепроверять:
 
   ```bash
   grep -rn "IsolatedTableStoreProvider" ClientApp/src --include=*.tsx | grep -v "IsolatedTableStoreProvider/"

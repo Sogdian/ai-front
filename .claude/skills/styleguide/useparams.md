@@ -7,8 +7,7 @@ const { organizationId } = useParams<IOrganizationRouteParam>();
 ```
 
 Не складывать результат в объект и не обращаться к полю через точку (`params.organizationId`,
-`urlParams.organizationId`) — так оператор поправил мой код в TM-8101 (2026-11-18, четыре файла
-`Modules/FnsInteraction/Pages/DocRequests12`).
+`urlParams.organizationId`).
 
 ## Почему
 
