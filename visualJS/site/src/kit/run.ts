@@ -3,6 +3,7 @@
 // они встречаются здесь, по id предмета.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { log } from './log';
+import { onSpeedChange } from './speed';
 
 interface RunState {
   busy: boolean;
@@ -18,6 +19,11 @@ const listeners = new Set<() => void>();
 const animations = new Map<Animation, string>();
 
 const notify = () => listeners.forEach((l) => l());
+
+// Скорость сменили посреди полёта — полёт сразу идёт с новой скоростью.
+onSpeedChange((ratio) => {
+  for (const a of animations.keys()) a.updatePlaybackRate(a.playbackRate * ratio);
+});
 
 function patch(scope: string, next: Partial<RunState>): void {
   const prev = states.get(scope) ?? IDLE;
@@ -81,7 +87,7 @@ export function useRunControl(scope: string, busy: boolean, stop: () => void): v
   }, [scope, busy]);
 }
 
-/** Пауза между шагами. На паузе время стоит: остаток досчитывается после «Продолжить». */
+/** Пауза между шагами. На паузе время стоит: остаток досчитывается после «Продолжить». ms — уже с учётом скорости. */
 export function pausableSleep(scope: string, ms: number): Promise<void> {
   return new Promise((resolve) => {
     let left = ms;
@@ -90,6 +96,7 @@ export function pausableSleep(scope: string, ms: number): Promise<void> {
     let wasPaused = isPaused(scope);
     const done = () => {
       listeners.delete(onChange);
+      offSpeed();
       resolve();
     };
     const start = () => {
@@ -107,6 +114,16 @@ export function pausableSleep(scope: string, ms: number): Promise<void> {
         start();
       }
     };
+    // Скорость сменили посреди паузы между шагами — остаток пересчитывается.
+    const offSpeed = onSpeedChange((ratio) => {
+      if (wasPaused) {
+        left /= ratio;
+        return;
+      }
+      window.clearTimeout(timer);
+      left = Math.max(0, left - (performance.now() - started)) / ratio;
+      start();
+    });
     listeners.add(onChange);
     if (!wasPaused) start();
   });

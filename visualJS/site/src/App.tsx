@@ -23,7 +23,7 @@ import { World } from './world/World';
 
 const SPEED_TITLE =
   '0 — обычная скорость. «+» ускоряет, «−» замедляет: +2 — вдвое быстрее, −2 — вдвое медленнее ' +
-  `(от ${levelText(LEVEL_MIN)} до ${levelText(LEVEL_MAX)}). Можно ввести число и нажать Enter`;
+  `(от ${levelText(LEVEL_MIN)} до ${levelText(LEVEL_MAX)}). Можно ввести число`;
 const SIZE_TITLE = `Размер шрифта кода и консоли, px (от ${SIZE_MIN} до ${SIZE_MAX}). Можно ввести число и нажать Enter`;
 const LH_TITLE =
   `Высота строки кода — во сколько раз выше шрифта (от ${lineHeightText(LH_MIN)} до ${lineHeightText(LH_MAX)}). ` +
@@ -112,7 +112,15 @@ export function App() {
             className="speed-input"
             inputMode="numeric"
             value={levelInput}
-            onChange={(e) => setLevelInput(e.target.value)}
+            onChange={(e) => {
+              setLevelInput(e.target.value);
+              // Число подходит — скорость меняется сразу, без Enter.
+              const v = parseLevel(e.target.value);
+              if (v !== null) {
+                setLevel(v);
+                setLevelState(getLevel());
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') submitLevel();
               if (e.key === 'Escape') setLevelInput(levelText(level));
