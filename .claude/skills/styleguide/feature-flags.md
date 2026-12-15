@@ -6,8 +6,6 @@
 const isX = !!featureFlags?.flags?.SomeFlag;
 ```
 
-Так принято в проекте (оператор поправил).
-
 ## Как применять
 
 - Источник флагов — `useGlobalState()` → `featureFlagsData.featureFlags.flags.<Флаг>`

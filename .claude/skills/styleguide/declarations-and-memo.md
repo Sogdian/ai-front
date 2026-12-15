@@ -10,9 +10,8 @@ export const getFilterableColumns = (rows: IHeaderRenderRow[]): IHeaderRenderCel
 const isColumnFilterable = (column: IHeaderRenderCell): boolean => {};
 ```
 
-**Правило держится и для функций внутри компонента.** TM-8101: в `DocResponseRequest12Footer`
-я написал новый хелпер как `async function loadDocumentContent(...)` — оператор поправил на
-`const loadDocumentContent = async (...) => {}`. То, что рядом в файле лежат старые
+**Правило держится и для функций внутри компонента:** новый хелпер — `const loadDocumentContent = async (...) => {}`,
+а не `async function loadDocumentContent(...)`. То, что рядом в файле лежат старые
 `function`-объявления, поводом писать так же не является.
 
 ## Компонент — `React.FC<IProps>`
@@ -52,7 +51,7 @@ TM-8101: я сослался на хук как `"../../Hooks/useDocAcceptReques
 
 ## Импорты файла, который правлю, — привести в порядок целиком
 
-Это исключение из правила «изменения точечные». Оператор поправил за мной в TM-8101:
+Это исключение из правила «изменения точечные»:
 
 - `import type` у всех импортов, которые нужны только как тип, включая те, что лежали так до меня;
 - все пути через алиас `@/`;
