@@ -66,6 +66,7 @@ function engineOrder(props: ForInProp[]): string[] {
 }
 
 const NAME_COLOR = '#9876aa';
+const MISS_COLOR = '#808080';
 const VALUE_COLOR = '#6a8759';
 const CANCEL = Symbol('cancel');
 
@@ -79,6 +80,8 @@ interface LoopState {
 
 /** Что выполняется: вызов функции (всё внутри неё) или только цикл. */
 type Task = 'call' | 'loop';
+/** Области в цепочке поиска имени: блок for, вызов функции, глобальная. */
+type ScopeKey = 'block' | 'call' | 'global';
 
 // ---------- пути полётов: только по свободным местам ----------
 
@@ -143,6 +146,8 @@ export function ForInExample({ config }: { config: ForInConfig }) {
 
   const [task, setTask] = useState<Task | null>(null);
   const [loop, setLoop] = useState<LoopState | null>(null);
+  // Поиск имени по цепочке областей: где уже искали и нашли ли.
+  const [lookup, setLookup] = useState<Partial<Record<ScopeKey, boolean>> | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const [lit, setLit] = useState<ReadonlySet<string>>(new Set());
@@ -364,6 +369,18 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     if (a && b && edge) await pulseAlong({ scope: scopeId, d: wirePath(a, b, edge).d, tone: 'name', duration, reverse });
     alive(g);
   };
+  /** Огонёк между двумя рамками в колонке памяти: дугой по левому краю. */
+  const hop = async (fromId: string, toId: string, g: number, duration: number) => {
+    const a = at.rectOf(fromId);
+    const b = at.rectOf(toId);
+    if (a && b) {
+      const [x0, y0, x1, y1] = [a.left, a.top + 12, b.left, b.top + 12];
+      const bend = Math.min(x0, x1) - 26;
+      const d = `M ${x0} ${y0} C ${bend} ${y0}, ${bend} ${y1}, ${x1} ${y1}`;
+      await pulseAlong({ scope: scopeId, d, tone: 'name', duration });
+    }
+    alive(g);
+  };
   const print = (text: string, kind: ConsoleLine['kind'] = 'out') => {
     const id = ++lineId.current;
     // Черта отделяет запуски: перед первым выводом она не нужна.
@@ -386,6 +403,27 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     setLoop({ step: 0, total: order.length });
     sfx.step();
     await wait(550, g);
+
+    // Строка for читает переменную объекта: движок ищет имя сначала в своей области, потом во внешних — пока не найдёт.
+    // Нашёл в глобальной — там ссылка @1, по ней он идёт к объекту в куче и берёт список его ключей.
+    const chain: ScopeKey[] = taskRef.current === 'call' ? ['block', 'call', 'global'] : ['block', 'global'];
+    setLookup({});
+    await pulse('tok:obj:loop', 'scope:block', g, 500);
+    for (let i = 0; i < chain.length; i += 1) {
+      const here = chain[i];
+      if (i > 0) await hop(`scope:${chain[i - 1]}`, `scope:${here}`, g, 480);
+      const found = here === 'global';
+      setLookup((l) => ({ ...l, [here]: found }));
+      flash(at.getAnchor(`scope:${here}`), found ? NAME_COLOR : MISS_COLOR, 450);
+      sfx.tick();
+      await wait(found ? 300 : 450, g);
+    }
+    flash(at.getAnchor('mem:obj'), NAME_COLOR, 450);
+    await hop('mem:obj', 'heap:1', g, 480);
+    flash(at.getAnchor('heap:1'), NAME_COLOR, 500);
+    sfx.pop();
+    await wait(700, g);
+    setLookup(null);
 
     // Рука у key: берёт имя свойства из объекта, кладёт в key и вставляет в key внутри console.log.
     const pt = (id: string, dx = 0) => () => {
@@ -484,6 +522,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     await wait(420, g);
     setLoop(null);
     setTags({});
+    setLookup(null);
   };
 
   const runCall = async (g: number) => {
@@ -513,6 +552,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     setLoop(null);
     setCurrent(null);
     setTags({});
+    setLookup(null);
     sfx.stop();
   };
 
@@ -548,6 +588,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     setLoop(null);
     setCurrent(null);
     setTags({});
+    setLookup(null);
     setLines([]);
     setSelected(null);
   };
@@ -582,9 +623,10 @@ export function ForInExample({ config }: { config: ForInConfig }) {
   // Внешняя для блока for: вызов функции, а если цикл запущен сам по себе — глобальная.
   const blockOuter = task === 'call' ? `вызов ${fn}()` : 'глобальная';
   const blockScope: ReactNode = loop && (
-    <div className={cx('scope', loop.closing && 'scope-out')}>
+    <div className={cx('scope', loop.closing && 'scope-out')} ref={anchor('scope:block')}>
       <Hover as="h4" className="label label-green" doc={HINT.blockHeading}>
         Область блока for{loop.step > 0 && ` · шаг ${loop.step} из ${loop.total}`}
+        <Found name={obj} found={lookup?.block} />
       </Hover>
       <Cell
         id="mem:key"
@@ -796,9 +838,10 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                   Стек вызовов
                 </Hover>
                 {task === 'call' && (
-                  <div className="stack-frame stack-top">
+                  <div className="stack-frame stack-top" ref={anchor('scope:call')}>
                     <Hover as="div" className="stack-head" doc={HINT.callHeading}>
                       {fn}()
+                      <Found name={obj} found={lookup?.call} />
                     </Hover>
                     {blockScope}
                     <Outer to="глобальная (в куче)" />
@@ -820,9 +863,10 @@ export function ForInExample({ config }: { config: ForInConfig }) {
               <Hover as="h4" className="label" doc={HEAP_DOC}>
                 Куча
               </Hover>
-              <div className="scope scope-global">
+              <div className="scope scope-global" ref={anchor('scope:global')}>
                 <Hover as="h4" className="label" doc={GLOBAL_DOC}>
                   Глобальная область
+                  <Found name={obj} found={lookup?.global} />
                 </Hover>
                 <Cell
                   id="mem:obj"
@@ -848,7 +892,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                 />
                 <Outer to={null} />
               </div>
-              <div className="obj">
+              <div className="obj" ref={anchor('heap:1')}>
                 <Hover as="h4" className="label heap-head" doc={HINT.objHeading}>
                   <span className="heap-id">@1</span> Object · на него ссылается {obj}
                 </Hover>
@@ -900,5 +944,15 @@ function Outer({ to }: { to: string | null }) {
     <Hover as="p" className="scope-outer" doc={outerDoc(to)}>
       {to ? `↑ внешняя: ${to}` : 'внешней нет'}
     </Hover>
+  );
+}
+
+/** Метка у области во время поиска имени: здесь искали, нашли или нет. */
+function Found({ name, found }: { name: string; found: boolean | undefined }) {
+  if (found === undefined) return null;
+  return (
+    <span className={cx('found', found ? 'found-yes' : 'found-no')}>
+      {name}? {found ? 'есть' : 'нет'}
+    </span>
   );
 }
