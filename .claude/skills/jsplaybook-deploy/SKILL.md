@@ -1,25 +1,20 @@
 ---
 name: jsplaybook-deploy
 description: |
-  Выложить сайт jsPlaybook (visualJS/site) на GitHub Pages: https://sogdian.github.io/ai-front/.
-  Триггеры: /jsplaybook-deploy, «задеплой», «опубликуй сайт», «выложи на pages», «обнови публичную
-  ссылку», «почему на sogdian.github.io старая версия». Решает: сайт собирает и выкладывает GitHub
-  сам после отправки ветки jsplaybook (или master), но только если менялся сайт; выкладка разрешена только
-  из веток в списке среды github-pages; локально сборка для адреса /ai-front/
-  ломается из-за Git Bash; всё отправленное в репозиторий видно всем.
+  Выложить сайт jsPlaybook (visualJS/site) на GitHub Pages (https://sogdian.github.io/ai-front/) или
+  проверить, что выкладка прошла. Триггеры: /jsplaybook-deploy, «задеплой», «опубликуй сайт»,
+  «выложи на pages», «почему на sogdian.github.io старая версия».
 ---
 
 # /jsplaybook-deploy — сайт jsPlaybook на GitHub Pages
 
-Публичный адрес: **https://sogdian.github.io/ai-front/**. С 2026-12-14 каждый коммит AI OS сразу отправляется
-в ту же ветку (правило в CLAUDE.md и `/commit`), поэтому правка сайта выкладывается сама. Работа над
-проектом идёт в ветке `jsplaybook` (от master, со всей AI OS; `E:\Work\ai-front` переключён на неё, 2026-12-14).
+Публичный адрес: **https://sogdian.github.io/ai-front/**. Каждый коммит AI OS сразу отправляется
+(правило в `CLAUDE.md`, «ДИСЦИПЛИНА СЕССИЙ»), поэтому правка сайта выкладывается сама.
 Этот скилл — проверить, что выкладка прошла, или выложить заново, если она не запустилась.
 
-## Как это устроено (настроено 2026-12-14)
+## Как это устроено
 
-- Репозиторий `Sogdian/ai-front` **публичный**. Удалённый репозиторий в git называется `ai-front`
-  (не `origin`): `git push ai-front HEAD`.
+- Репозиторий `Sogdian/ai-front` **публичный**: всё отправленное видно всем.
 - Сборку и выкладку делает GitHub сам: `.github/workflows/jsplaybook-pages.yml` в корне AI OS.
   Срабатывает при отправке веток `jsplaybook` и `master`, **только если менялись файлы `visualJS/site/**` или сам этот файл**.
   Шаги: `npm ci` в `visualJS/site` (Node 24) → `npm run build -- --base=/<имя репозитория>/` → выкладка.
@@ -63,7 +58,7 @@ description: |
   оболочка переделывает аргумент, похожий на путь. Локально собирать так:
   `MSYS_NO_PATHCONV=1 npm run build -- --base=/ai-front/`. На GitHub (Linux) этой проблемы нет.
 - **Не запускать `npx prettier --write`** по файлам сайта: в `visualJS/site` нет настроек Prettier,
-  он перепишет весь код на двойные кавычки и короткие строки (так было 2026-12-14, пришлось откатывать).
+  он перепишет весь код на двойные кавычки и короткие строки.
 - **`npm ci` на GitHub** берёт пакеты по `package-lock.json`. Там должны быть адреса
   `registry.npmjs.org` (у сайта свой `.npmrc` на публичный реестр). Если в замке окажется корпоративное
   зеркало `nexus.kontur.host`, сборка на GitHub упадёт — зеркало оттуда недоступно.
