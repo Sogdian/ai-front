@@ -33,9 +33,9 @@ const NAME = 'Аня';
 const START_COUNT = 3;
 const greet = (who: string, times: number) => `Привет, ${who}` + '!'.repeat(times);
 
-const BLUE = '#4fc3ff';
-const RED = '#ff4d5e';
-const ORANGE = '#ffa23a';
+const NAME_COLOR = '#9876aa';
+const ERR_COLOR = '#ff6b68';
+const VALUE_COLOR = '#6a8759';
 
 /** Слова кода одной сущности и её ячейка в памяти: по ним рисуются связи. */
 const ENTITIES: Record<string, { tokens: string[]; cell: string }> = {
@@ -278,8 +278,8 @@ export function VariablesScene() {
     sfx.buzz();
     shake(at.getAnchor('line:1'));
     vibrate(at.getAnchor('mem:name'), 2.4, 420);
-    flash(at.getAnchor('tok:const:1'), RED, 700);
-    flash(at.getAnchor('mem:name:lock'), RED, 700);
+    flash(at.getAnchor('tok:const:1'), ERR_COLOR, 700);
+    flash(at.getAnchor('mem:name:lock'), ERR_COLOR, 700);
     print('TypeError: Assignment to constant variable.', 'err');
     bump('errors');
   };
@@ -299,7 +299,7 @@ export function VariablesScene() {
       sfx.whoosh();
       await pulse(tokenId, `mem:${entity}`, g, true);
       sfx.pop();
-      flash(at.getAnchor(tokenId), ORANGE, 500);
+      flash(at.getAnchor(tokenId), VALUE_COLOR, 500);
       await wait(350, g);
       setLit(new Set());
     });
@@ -487,7 +487,7 @@ export function VariablesScene() {
     for (const id of new Set([hover?.entity, selected])) {
       const e = id ? ENTITIES[id] : undefined;
       if (!e) continue;
-      for (const t of e.tokens) list.push({ from: t, to: e.cell, color: BLUE });
+      for (const t of e.tokens) list.push({ from: t, to: e.cell, color: NAME_COLOR });
     }
     return list;
     // frame: ячейки вызова появляются и исчезают — связи надо пересчитать.

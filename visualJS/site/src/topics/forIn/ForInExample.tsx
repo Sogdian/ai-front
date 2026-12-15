@@ -59,8 +59,8 @@ function engineOrder(props: ForInProp[]): string[] {
   return keys;
 }
 
-const BLUE = '#4fc3ff';
-const ORANGE = '#ffa23a';
+const NAME_COLOR = '#9876aa';
+const VALUE_COLOR = '#6a8759';
 const CANCEL = Symbol('cancel');
 
 interface LoopState {
@@ -307,12 +307,12 @@ export function ForInExample({ config }: { config: ForInConfig }) {
       sfx.step();
       await wait(t(240), g);
       await pulse('tok:key:log', 'mem:key', g, t(460), true);
-      flash(at.getAnchor('tok:key:log'), BLUE, 500);
+      flash(at.getAnchor('tok:key:log'), NAME_COLOR, 500);
       if (printValue) {
         setLit(new Set(['tok:key:log', 'tok:obj:read', 'tok:key:read']));
         sfx.whoosh();
         await pulse('tok:key:read', `mem:prop:${key}`, g, t(460));
-        flash(at.getAnchor(`mem:prop:${key}`), ORANGE, 500);
+        flash(at.getAnchor(`mem:prop:${key}`), VALUE_COLOR, 500);
         sfx.whoosh();
         await flyRoute(routeToTag(at, `mem:prop:${key}`, L_LOG, `"${key}", ${value}`), value, g, 'value', t(700));
         setTag(
@@ -419,7 +419,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     for (const id of new Set([hover?.entity, selected])) {
       const e = id ? entities[id] : undefined;
       if (!e) continue;
-      for (const t of e.tokens) list.push({ from: t, to: e.cell, color: BLUE });
+      for (const t of e.tokens) list.push({ from: t, to: e.cell, color: NAME_COLOR });
     }
     return list;
     // loop, task: ячейки появляются и исчезают — связи надо пересчитать.
