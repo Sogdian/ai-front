@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { shake } from './motion';
+import { Icon } from './icons';
 
 interface Props {
   /** Часть data-id: btn:<id>-less, input:<id>, btn:<id>-more. */
@@ -42,11 +43,12 @@ export function SettingField({ id, label, title, value, min, max, step, text, pa
       {label}
       <button
         data-id={`btn:${id}-less`}
-        className="chip speed-btn"
+        className="chip icon-btn"
+        title="Меньше"
         disabled={value <= min}
         onClick={() => apply(value - step)}
       >
-        −
+        <Icon name="minus" />
       </button>
       <input
         ref={inputRef}
@@ -68,11 +70,12 @@ export function SettingField({ id, label, title, value, min, max, step, text, pa
       />
       <button
         data-id={`btn:${id}-more`}
-        className="chip speed-btn"
+        className="chip icon-btn"
+        title="Больше"
         disabled={value >= max}
         onClick={() => apply(value + step)}
       >
-        +
+        <Icon name="plus" />
       </button>
     </div>
   );

@@ -213,15 +213,60 @@ html,
   max-width: none;
 }
 
-/* значки «пауза» и «стоп» над окном раскрытого примера */
+/* «пауза» и «стоп» над окном раскрытого примера: крупнее остальных и цветные, как Run и Stop в WebStorm */
 .run-controls {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   margin: 0 0 6px;
 }
 
+.run-btn {
+  --c: 127, 127, 127;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(var(--c), 0.75);
+  border-radius: 6px;
+  background: rgba(var(--c), 0.18);
+  color: rgb(var(--c));
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+
+.run-btn:hover:not(:disabled) {
+  background: rgba(var(--c), 0.32);
+  box-shadow: 0 0 12px rgba(var(--c), 0.45);
+}
+
+.run-pause {
+  --c: 233, 170, 59;
+}
+
+.run-play {
+  --c: 89, 168, 105;
+}
+
+.run-stop {
+  --c: 219, 92, 92;
+}
+
+.run-btn:disabled {
+  --c: 128, 128, 128;
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.icon {
+  display: block;
+}
+
 /* кнопка-значок: квадрат постоянного размера, значок не меняет ширину */
-.icon-btn {
+/* .chip ниже по файлу задаёт отступы: селектор сильнее, чтобы значок стоял по центру */
+.chip.icon-btn {
   width: 22px;
   height: 22px;
   padding: 0;
@@ -232,13 +277,6 @@ html,
   line-height: 1;
 }
 
-.run-controls .chip:disabled {
-  opacity: 0.35;
-}
-
-.run-controls .chip:disabled:hover {
-  color: var(--ui);
-}
 
 /* свёрнутый предмет: плитка с первой строкой кода */
 .item-tile {
@@ -319,18 +357,7 @@ html,
   text-transform: uppercase;
 }
 
-.speed-btn {
-  min-width: 22px;
-  padding: 2px 4px;
-  font-family: var(--mono);
-  font-size: 13px;
-  letter-spacing: 0;
-  line-height: 1;
-}
 
-.speed-btn:disabled {
-  opacity: 0.35;
-}
 
 .speed-input {
   width: 38px;

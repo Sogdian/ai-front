@@ -5,6 +5,7 @@ import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
 import { cancelFlights, flyAlong, pulseAlong } from '../../kit/flight';
 import { Hint } from '../../kit/Hint';
+import { Icon } from '../../kit/icons';
 import { Frame } from '../../kit/Frame';
 import { nodeText, useTrace } from '../../kit/log';
 import { flash, shake, sleep, vibrate } from '../../kit/motion';
@@ -578,7 +579,7 @@ export function VariablesScene() {
           <div className="toolbar-right">
             <RunStatus busy={busy} paused={paused} />
             <button data-id="btn:reset" className="chip icon-btn" title="Сброс" onClick={reset}>
-              ↺
+              <Icon name="reset" />
             </button>
             <button
               data-id="btn:wires"
@@ -586,7 +587,7 @@ export function VariablesScene() {
               title="Связи"
               onClick={() => setWiresOn((w) => !w)}
             >
-              ⇄
+              <Icon name="wires" />
             </button>
           </div>
         </div>

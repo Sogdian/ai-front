@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { cx } from './kit/cx';
+import { Icon } from './kit/icons';
 import { shake } from './kit/motion';
 import { setSoundEnabled } from './kit/sfx';
 import { SettingField } from './kit/SettingField';
@@ -100,11 +101,12 @@ export function App() {
           Скорость
           <button
             data-id="btn:slower"
-            className="chip speed-btn"
+            className="chip icon-btn"
+            title="Медленнее"
             disabled={level <= LEVEL_MIN}
             onClick={() => applyLevel(level - 1)}
           >
-            −
+            <Icon name="minus" />
           </button>
           <input
             ref={inputRef}
@@ -130,11 +132,12 @@ export function App() {
           />
           <button
             data-id="btn:faster"
-            className="chip speed-btn"
+            className="chip icon-btn"
+            title="Быстрее"
             disabled={level >= LEVEL_MAX}
             onClick={() => applyLevel(level + 1)}
           >
-            +
+            <Icon name="plus" />
           </button>
         </div>
         <button
@@ -143,7 +146,7 @@ export function App() {
           title={sound ? 'Звук включён' : 'Звук выключен'}
           onClick={toggleSound}
         >
-          ♪
+          <Icon name="sound" />
         </button>
       </header>
       <World />

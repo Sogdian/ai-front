@@ -1,22 +1,23 @@
 import { cx } from './cx';
+import { Icon } from './icons';
 import { setPaused, stopRun, useRun } from './run';
 
-/** Значки над окном примера: пауза (и продолжение) и остановка. Пока ничего не выполняется — неактивны. */
+/** Кнопки над окном примера: пауза (и продолжение) и остановка. Пока ничего не выполняется — неактивны. */
 export function RunControls({ scope }: { scope: string }) {
   const { busy, paused } = useRun(scope);
   return (
     <div className="run-controls">
       <button
         data-id="run:pause"
-        className={cx('chip icon-btn', paused && 'chip-on')}
+        className={cx('run-btn', paused ? 'run-play' : 'run-pause')}
         disabled={!busy}
         title={paused ? 'Продолжить' : 'Пауза'}
         onClick={() => setPaused(scope, !paused)}
       >
-        {paused ? '▶' : '❚❚'}
+        <Icon name={paused ? 'play' : 'pause'} size={16} />
       </button>
-      <button data-id="run:stop" className="chip icon-btn" disabled={!busy} title="Стоп" onClick={() => stopRun(scope)}>
-        ■
+      <button data-id="run:stop" className="run-btn run-stop" disabled={!busy} title="Стоп" onClick={() => stopRun(scope)}>
+        <Icon name="stop" size={16} />
       </button>
     </div>
   );

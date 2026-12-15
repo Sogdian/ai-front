@@ -7,6 +7,7 @@ import { cx } from '../../kit/cx';
 import { cancelFlights, flyAlong, pulseAlong, type Tone } from '../../kit/flight';
 import { Frame } from '../../kit/Frame';
 import { Hint } from '../../kit/Hint';
+import { Icon } from '../../kit/icons';
 import { nodeText, useTrace } from '../../kit/log';
 import { flash, sleep } from '../../kit/motion';
 import { RunStatus } from '../../kit/RunControls';
@@ -604,7 +605,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
           <div className="toolbar-right">
             <RunStatus busy={busy} paused={paused} />
             <button data-id="btn:reset" className="chip icon-btn" title="Сброс" onClick={reset}>
-              ↺
+              <Icon name="reset" />
             </button>
             <button
               data-id="btn:wires"
@@ -612,7 +613,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
               title="Связи"
               onClick={() => setWiresOn((w) => !w)}
             >
-              ⇄
+              <Icon name="wires" />
             </button>
           </div>
         </div>
