@@ -24,10 +24,10 @@ import { World } from './world/World';
 const SPEED_TITLE =
   '0 — обычная скорость. «+» ускоряет, «−» замедляет: +2 — вдвое быстрее, −2 — вдвое медленнее ' +
   `(от ${levelText(LEVEL_MIN)} до ${levelText(LEVEL_MAX)}). Можно ввести число`;
-const SIZE_TITLE = `Размер шрифта кода и консоли, px (от ${SIZE_MIN} до ${SIZE_MAX}). Можно ввести число и нажать Enter`;
+const SIZE_TITLE = `Размер шрифта кода и консоли, px (от ${SIZE_MIN} до ${SIZE_MAX}). Можно ввести число`;
 const LH_TITLE =
   `Высота строки кода — во сколько раз выше шрифта (от ${lineHeightText(LH_MIN)} до ${lineHeightText(LH_MAX)}). ` +
-  'Можно ввести число и нажать Enter';
+  'Можно ввести число';
 
 export function App() {
   const [sound, setSound] = useState(true);

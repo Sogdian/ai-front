@@ -15,7 +15,7 @@ interface Props {
   onApply: (v: number) => void;
 }
 
-/** Настройка в шапке: − число +, число можно ввести и нажать Enter (как «Скорость»). */
+/** Настройка в шапке: − число +. Введённое подходящее число применяется сразу (как «Скорость»). */
 export function SettingField({ id, label, title, value, min, max, step, text, parse, onApply }: Props) {
   const [input, setInput] = useState(() => text(value));
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -54,7 +54,12 @@ export function SettingField({ id, label, title, value, min, max, step, text, pa
         className="speed-input"
         inputMode="decimal"
         value={input}
-        onChange={(e) => setInput(e.target.value)}
+        onChange={(e) => {
+          setInput(e.target.value);
+          // Число подходит — применяется сразу, без Enter; поле не переписывается, пока его набирают.
+          const v = parse(e.target.value);
+          if (v !== null) onApply(v);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') submit();
           if (e.key === 'Escape') setInput(text(value));
