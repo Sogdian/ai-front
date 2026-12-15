@@ -14,6 +14,7 @@ import { useRun, useRunControl } from '../../kit/run';
 import { ConsolePanel, Hover, Line, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { roundedPath, wirePath, type Pt } from '../../kit/routes';
 import { SceneContext, type Doc, type HoverInfo, type SceneApi } from '../../kit/scene';
+import { GLOBAL_DOC, HEAP_DOC, LocalStoragePanel, SCOPES_DOC, STACK_DOC } from '../../kit/memory';
 import { useScope } from '../../kit/scope';
 import { sfx } from '../../kit/sfx';
 import { Tok } from '../../kit/Tok';
@@ -288,22 +289,18 @@ export function ForInExample({ config }: { config: ForInConfig }) {
       text: 'Печатает значения в консоль через пробел. Строки печатаются без кавычек.',
     },
     logArgs: { text: 'Аргументы вызова console.log' },
-    memGlobal: {
-      text:
-        'Глобальная область: переменные, объявленные вне функций и блоков. Создаются при запуске скрипта и живут, ' +
-        'пока открыта страница. В DevTools const и let отсюда видны в разделе Script.',
-    },
     memObj: {
       code: `const ${obj}: ${shape}`,
       text:
-        `Ячейка переменной ${obj}. В ней ссылка {…} на объект, сам объект показан ниже. ` +
+        `Переменная ${obj} в глобальной области. В ней ссылка на объект @1, сам объект — в куче. ` +
         'Замок — это const: другую ссылку сюда не записать, а свойства объекта менять можно.',
       act: PICK,
     },
     objHeading: {
+      code: `@1 ${shape}`,
       text:
-        `Объект, на который ссылается ${obj}. Его создал литерал { … }. ` +
-        'Объекты движок хранит в куче — общей памяти, а переменные держат на них ссылки.',
+        `Объект в куче. Его создал литерал { … }, когда выполнилась строка const ${obj} = { … }. ` +
+        `В переменной ${obj} лежит ссылка на него — @1.`,
     },
     memProp: (name: string, value: string): Doc => ({
       code: `${name}: ${value}`,
@@ -313,20 +310,23 @@ export function ForInExample({ config }: { config: ForInConfig }) {
       act: PICK,
     }),
     memFn: {
-      code: `${fn}: () => void`,
-      text: 'Функция в памяти. Функция — тоже объект: переменная держит ссылку на него.',
+      code: `const ${fn}: () => void`,
+      text: `Переменная ${fn}. Функция — тоже объект: он лежит в куче (@2), а здесь ссылка на него.`,
       act: `Нажми: вызвать ${fn}()`,
     },
+    fnHeap: {
+      code: '@2 () => { … }',
+      text: 'Объект функции в куче: в нём код функции и ссылка на область, где её объявили (глобальную).',
+    },
     callHeading: {
-      text: `Область вызова ${fn}(): создаётся при каждом вызове и исчезает, когда функция закончила. Здесь живут её локальные переменные.`,
+      text: `Область вызова ${fn}(): создаётся при каждом вызове и исчезает, когда функция закончила. Здесь живут её параметры и локальные переменные; внешняя для неё — глобальная.`,
     },
-    blockHeading: { text: 'Область блока for: здесь живёт key. С let каждый шаг цикла получает свою новую область.' },
+    blockHeading: {
+      text: 'Область блока for: здесь живёт key. С let каждый шаг цикла получает свою новую область. В DevTools — раздел Block.',
+    },
     memKey: { code: 'let key: string', text: 'key получает имена свойств по очереди.', act: PICK },
-    stackHeading: {
-      text: 'Стек вызовов: какие функции выполняются сейчас. Сверху — та, что работает; закончила — её снимают со стека.',
-    },
     stackFn: { code: `${fn}()`, text: `Сейчас выполняется ${fn}: её вызвали из глобального кода.` },
-    stackGlobal: { text: 'Глобальный код — нижняя запись стека: с него начинается выполнение скрипта.' },
+    stackGlobal: { text: 'Глобальный код — нижняя запись стека: с него начинается выполнение скрипта. Здесь он вызывает пример.' },
     busy: `Выполняется. Остановить: нажми на ${fn} или for`,
   };
   const stopping = (doc: Doc): Doc => ({ ...doc, act: STOP });
@@ -778,24 +778,75 @@ export function ForInExample({ config }: { config: ForInConfig }) {
           </div>
 
           <aside className="side">
-            <section className="mem">
-              <Hover as="h3" className="label" doc={HINT.memGlobal}>
-                Память · глобальная область
+            <section className="stack">
+              <Hover as="h3" className="label" doc={STACK_DOC}>
+                Стек вызовов
               </Hover>
-              <Cell
-                id="mem:obj"
-                entity={obj}
-                name={obj}
-                kind="const"
-                value="{…}"
-                hint={HINT.memObj}
-                selected={S(obj)}
-                live
-                onActivate={() => select(obj)}
-              />
+              {task === 'call' && (
+                <Hover as="div" className="stack-row stack-top" doc={HINT.stackFn}>
+                  {fn}()
+                </Hover>
+              )}
+              {busy ? (
+                <Hover as="div" className={cx('stack-row', task !== 'call' && 'stack-top')} doc={HINT.stackGlobal}>
+                  глобальный код
+                </Hover>
+              ) : (
+                <div className="stack-empty">пусто: код не выполняется</div>
+              )}
+            </section>
+
+            <section className="mem">
+              <Hover as="h3" className="label" doc={SCOPES_DOC}>
+                Области видимости
+              </Hover>
+              <div className="scope scope-global">
+                <Hover as="h4" className="label" doc={GLOBAL_DOC}>
+                  Глобальная
+                </Hover>
+                <Cell
+                  id="mem:obj"
+                  entity={obj}
+                  name={obj}
+                  kind="const"
+                  value="→ @1"
+                  hint={HINT.memObj}
+                  selected={S(obj)}
+                  live
+                  onActivate={() => select(obj)}
+                />
+                <Cell
+                  id="mem:fn"
+                  entity={fn}
+                  name={fn}
+                  kind="const"
+                  value="→ @2"
+                  active={task === 'call' && !loop?.closing}
+                  hint={task === 'call' ? stopping(HINT.memFn) : HINT.memFn}
+                  live
+                  onActivate={() => toggle('call')}
+                />
+                {task === 'call' ? (
+                  <div className="scope">
+                    <Hover as="h4" className="label label-green" doc={HINT.callHeading}>
+                      Вызов {fn}()
+                    </Hover>
+                    <p className="scope-note">Своих переменных нет: у {fn} нет параметров.</p>
+                    {blockScope}
+                  </div>
+                ) : (
+                  blockScope
+                )}
+              </div>
+            </section>
+
+            <section className="mem">
+              <Hover as="h3" className="label" doc={HEAP_DOC}>
+                Куча
+              </Hover>
               <div className="obj">
-                <Hover as="h4" className="label" doc={HINT.objHeading}>
-                  Объект в {obj}
+                <Hover as="h4" className="label heap-head" doc={HINT.objHeading}>
+                  <span className="heap-id">@1</span> Object · на него ссылается {obj}
                 </Hover>
                 {order.map((name) => {
                   const entity = `prop:${name}`;
@@ -816,49 +867,15 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                 })}
                 {note && <p className="scope-note">{note}</p>}
               </div>
-              <Cell
-                id="mem:fn"
-                entity={fn}
-                name={fn}
-                kind="fn"
-                value="ƒ ()"
-                active={task === 'call' && !loop?.closing}
-                hint={task === 'call' ? stopping(HINT.memFn) : HINT.memFn}
-                live
-                onActivate={() => toggle('call')}
-              />
+              <div className="obj heap-fn">
+                <Hover as="h4" className="label heap-head" doc={HINT.fnHeap}>
+                  <span className="heap-id">@2</span> Function · на неё ссылается {fn}
+                </Hover>
+                <code className="heap-code">() =&gt; {'{ … }'}</code>
+              </div>
             </section>
 
-            <section className="mem">
-              {task === 'call' ? (
-                <div className="scope">
-                  <Hover as="h4" className="label label-green" doc={HINT.callHeading}>
-                    Вызов {fn}()
-                  </Hover>
-                  {blockScope}
-                </div>
-              ) : (
-                blockScope
-              )}
-            </section>
-
-            <section className="stack">
-              <Hover as="h3" className="label" doc={HINT.stackHeading}>
-                Стек вызовов
-              </Hover>
-              {task === 'call' && (
-                <Hover as="div" className="stack-row stack-top" doc={HINT.stackFn}>
-                  {fn}()
-                </Hover>
-              )}
-              {busy ? (
-                <Hover as="div" className="stack-row" doc={HINT.stackGlobal}>
-                  глобальный код
-                </Hover>
-              ) : (
-                <div className="stack-empty">пусто: код не выполняется</div>
-              )}
-            </section>
+            <LocalStoragePanel />
           </aside>
         </div>
       </Frame>

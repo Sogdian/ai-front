@@ -887,7 +887,53 @@ html,
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: auto;
+}
+
+/* глобальная область есть всегда: рамка без появления */
+.scope-global {
+  border-style: solid;
+  border-color: var(--line);
+  background: none;
+  animation: none;
+}
+
+/* куча: объекты с номерами, как в снимке кучи DevTools */
+.heap-id {
+  color: var(--kw);
+  font-family: var(--mono);
+  letter-spacing: 0;
+}
+
+.heap-code {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: calc(var(--code-size, 14px) * 0.9);
+}
+
+/* localStorage: хранилище браузера */
+.storage {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.storage-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: calc(var(--code-size, 14px) * 0.85);
+}
+
+.storage-key {
+  color: var(--name);
+}
+
+.storage-val {
+  color: var(--value);
 }
 
 .stack-row {
