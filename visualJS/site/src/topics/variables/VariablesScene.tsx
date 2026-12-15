@@ -508,15 +508,16 @@ export function VariablesScene() {
           </div>
           <div className="toolbar-right">
             <RunStatus busy={busy} paused={paused} />
-            <button data-id="btn:reset" className="chip" onClick={reset}>
-              Сброс
+            <button data-id="btn:reset" className="chip icon-btn" title="Сброс" onClick={reset}>
+              ↺
             </button>
             <button
               data-id="btn:wires"
-              className={cx('chip', wiresOn && 'chip-on')}
+              className={cx('chip icon-btn', wiresOn && 'chip-on')}
+              title="Связи"
               onClick={() => setWiresOn((w) => !w)}
             >
-              Связи
+              ⇄
             </button>
           </div>
         </div>

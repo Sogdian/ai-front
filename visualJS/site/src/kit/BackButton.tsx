@@ -5,8 +5,8 @@ export function BackButton() {
   const { onBack } = useScope();
   if (!onBack) return null;
   return (
-    <button data-id="item:back" className="chip" onClick={onBack}>
-      ← Назад
+    <button data-id="item:back" className="chip icon-btn" title="Назад" onClick={onBack}>
+      ←
     </button>
   );
 }

@@ -129,8 +129,13 @@ export function App() {
             +
           </button>
         </div>
-        <button data-id="btn:sound" className={cx('chip', sound && 'chip-on')} onClick={toggleSound}>
-          Звук
+        <button
+          data-id="btn:sound"
+          className={cx('chip icon-btn', sound && 'chip-on')}
+          title={sound ? 'Звук включён' : 'Звук выключен'}
+          onClick={toggleSound}
+        >
+          ♪
         </button>
       </header>
       <World />
