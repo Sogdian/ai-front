@@ -1,7 +1,9 @@
+import { pausableSleep } from './run';
 import { scaled } from './speed';
 
-/** Пауза между шагами; длина зависит от скорости движений. */
-export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, scaled(ms)));
+/** Пауза между шагами; длина зависит от скорости движений. С scope — стоит, пока предмет на паузе. */
+export const sleep = (ms: number, scope?: string) =>
+  scope ? pausableSleep(scope, scaled(ms)) : new Promise<void>((resolve) => setTimeout(resolve, scaled(ms)));
 
 /** Резиновое сопротивление: чем дальше тянешь, тем меньше прибавляется сдвиг (не больше max). */
 export function rubber(distance: number, max = 26): number {

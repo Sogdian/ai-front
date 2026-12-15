@@ -1,4 +1,5 @@
 import { samplePath } from './routes';
+import { track } from './run';
 import { scaled } from './speed';
 import { getZoom } from './zoom';
 
@@ -12,6 +13,23 @@ export function cancelFlights(scope: string): void {
   for (const [animation, owner] of [...running]) {
     if (owner === scope) animation.cancel();
   }
+}
+
+/**
+ * Летящее едет вместе с холстом: холст сдвинули (например, на паузе) — копия сдвигается следом.
+ * Мир после каждого сдвига шлёт событие resize.
+ */
+function followCanvas(scope: string, els: (HTMLElement | SVGElement)[]): () => void {
+  const host = document.querySelector(`[data-scope="${CSS.escape(scope)}"]`);
+  if (!host) return () => undefined;
+  const r0 = host.getBoundingClientRect();
+  const onMove = () => {
+    const r = host.getBoundingClientRect();
+    const shift = `${r.left - r0.left}px ${r.top - r0.top}px`;
+    for (const el of els) el.style.translate = shift;
+  };
+  window.addEventListener('resize', onMove);
+  return () => window.removeEventListener('resize', onMove);
 }
 
 /** Цвет летящего: значения оранжевые, имена (например, имя свойства) синие. */
@@ -54,8 +72,11 @@ export function flyAlong({
 
   const animation = el.animate(frames, { duration: scaled(duration), easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
   running.set(animation, scope);
+  track(animation, scope);
+  const unfollow = followCanvas(scope, [el]);
   const remove = () => {
     running.delete(animation);
+    unfollow();
     el.remove();
   };
   return animation.finished.then(remove, remove);
@@ -93,14 +114,18 @@ export function pulseAlong({
   if (reverse) points.reverse();
   const frames: Keyframe[] = points.map(([x, y]) => ({ transform: `translate(${x - 5}px, ${y - 5}px)` }));
 
-  path.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], {
+  const glow = path.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], {
     duration: scaled(duration + 200),
     fill: 'forwards',
   });
+  track(glow, scope);
   const animation = dot.animate(frames, { duration: scaled(duration), easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
   running.set(animation, scope);
+  track(animation, scope);
+  const unfollow = followCanvas(scope, [dot, svg]);
   const remove = () => {
     running.delete(animation);
+    unfollow();
     dot.remove();
     setTimeout(() => svg.remove(), scaled(220));
   };

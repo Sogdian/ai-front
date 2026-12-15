@@ -8,6 +8,7 @@ import { Hint } from '../../kit/Hint';
 import { Frame } from '../../kit/Frame';
 import { nodeText, useTrace } from '../../kit/log';
 import { flash, shake, sleep, vibrate } from '../../kit/motion';
+import { useRun, useRunControl } from '../../kit/run';
 import { ConsolePanel, Line, Meter, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { ResistValue } from '../../kit/ResistValue';
 import { mid, roundedPath, wirePath, type Pt } from '../../kit/routes';
@@ -206,7 +207,7 @@ export function VariablesScene() {
     if (g !== gen.current) throw CANCEL;
   };
   const wait = async (ms: number, g: number) => {
-    await sleep(ms);
+    await sleep(ms, scopeId);
     alive(g);
   };
   /** Копия значения едет по точкам пути. */
@@ -437,17 +438,22 @@ export function VariablesScene() {
     setLit(new Set());
   };
 
-  /** Остановить вызов: всё, что успело появиться внутри вызова, исчезает. */
+  /** Остановить выполнение: всё, что успело появиться внутри вызова, исчезает; память догоняет код. */
   const stopCall = () => {
     gen.current += 1;
     cancelFlights(scopeId);
     finishTask();
+    setMemCount(countRef.current);
     setFrame(null);
     setActive(null);
     setLit(new Set());
     setTags((ts) => ({ ...ts, 4: undefined, 5: undefined, 6: undefined }));
     sfx.stop();
   };
+
+  // Кнопки «Пауза» и «Стоп» над окном примера.
+  useRunControl(scopeId, busy, stopCall);
+  const { paused } = useRun(scopeId);
 
   /** Клик по имени функции: запускает вызов, а во время вызова — останавливает. */
   const toggleGreet = () => {
@@ -500,7 +506,9 @@ export function VariablesScene() {
             <span className="label">Нажимай на слова кода и на ячейки памяти · значения можно тянуть</span>
           </div>
           <div className="toolbar-right">
-            <span className={cx('status', busy && 'status-busy')}>{busy ? 'Выполняется' : 'Готово'}</span>
+            <span className={cx('status', busy && 'status-busy', paused && 'status-paused')}>
+              {paused ? 'Пауза' : busy ? 'Выполняется' : 'Готово'}
+            </span>
             <button data-id="btn:reset" className="chip" onClick={reset}>
               Сброс
             </button>

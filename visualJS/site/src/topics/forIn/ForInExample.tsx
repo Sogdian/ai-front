@@ -8,6 +8,7 @@ import { Frame } from '../../kit/Frame';
 import { Hint } from '../../kit/Hint';
 import { nodeText, useTrace } from '../../kit/log';
 import { flash, sleep } from '../../kit/motion';
+import { useRun, useRunControl } from '../../kit/run';
 import { ConsolePanel, Line, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { roundedPath, wirePath, type Pt } from '../../kit/routes';
 import { SceneContext, type HoverInfo, type SceneApi } from '../../kit/scene';
@@ -232,7 +233,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     if (g !== gen.current) throw CANCEL;
   };
   const wait = async (ms: number, g: number) => {
-    await sleep(ms);
+    await sleep(ms, scopeId);
     alive(g);
   };
   const flyRoute = async (points: Pt[] | null, text: string, g: number, tone: Tone, duration: number) => {
@@ -375,6 +376,10 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     sfx.stop();
   };
 
+  // Кнопки «Пауза» и «Стоп» над окном примера.
+  useRunControl(scopeId, busy, stop);
+  const { paused } = useRun(scopeId);
+
   /** Клик по имени функции или по for: запуск, а во время выполнения — остановка. */
   const toggle = (what: Task) => {
     if (taskRef.current) {
@@ -467,7 +472,9 @@ export function ForInExample({ config }: { config: ForInConfig }) {
             <span className="label">Нажимай на слова кода и на ячейки памяти</span>
           </div>
           <div className="toolbar-right">
-            <span className={cx('status', busy && 'status-busy')}>{busy ? 'Выполняется' : 'Готово'}</span>
+            <span className={cx('status', busy && 'status-busy', paused && 'status-paused')}>
+              {paused ? 'Пауза' : busy ? 'Выполняется' : 'Готово'}
+            </span>
             <button data-id="btn:reset" className="chip" onClick={reset}>
               Сброс
             </button>

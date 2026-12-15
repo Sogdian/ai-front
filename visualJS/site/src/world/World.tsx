@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { cx } from '../kit/cx';
 import { log, registerReplay } from '../kit/log';
+import { RunControls } from '../kit/RunControls';
 import { ScopeContext } from '../kit/scope';
 import { setZoom } from '../kit/zoom';
 import { allItems, zones, type Exhibit } from './exhibits';
@@ -341,6 +342,8 @@ export function World() {
       unregisterClose();
       stopGlide();
       cancelAnimationFrame(notify.current);
+      // Иначе после повторного монтирования (StrictMode) кадр считается запрошенным, и resize больше не шлётся.
+      notify.current = 0;
     };
     // Обработчики читают всё через ref.
   }, []);
@@ -397,6 +400,7 @@ export function World() {
         }}
       >
         <p className="item-caption">{ex.caption}</p>
+        {isOpen && <RunControls scope={ex.id} />}
         <div className="item-body">
           {isOpen ? (
             <ScopeContext.Provider value={{ id: ex.id, active: true, onBack: () => closeItems([ex.id]) }}>
