@@ -1104,6 +1104,33 @@ html,
   color: var(--name);
 }
 
+/* рука у key: переносит имя свойства из объекта в key */
+.arm {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  width: 100vw;
+  height: 100vh;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.arm-link {
+  stroke: #8c9094;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.arm-joint {
+  fill: #4e5254;
+  stroke: #a9b7c6;
+  stroke-width: 1.5;
+}
+
+.arm-tag {
+  z-index: 52;
+}
+
 .flyer-name {
   border-color: var(--name);
   background: rgba(60, 63, 65, 0.95);

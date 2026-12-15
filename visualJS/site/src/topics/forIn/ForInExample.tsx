@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { anchor, useAnchors, type Anchors } from '../../kit/anchors';
+import { centerOf, createArm, type Arm } from '../../kit/arm';
 import { BackButton } from '../../kit/BackButton';
 import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
@@ -374,67 +375,91 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     sfx.step();
     await wait(550, g);
 
-    for (let i = 0; i < order.length; i += 1) {
-      const key = order[i];
-      const value = byName[key].value;
-      // Первый шаг подробно, следующие быстрее: механизм уже виден.
-      const t = (ms: number) => Math.round(ms * (i === 0 ? 1 : 0.75));
+    // Рука у key: берёт имя свойства из объекта, кладёт в key и вставляет в key внутри console.log.
+    const pt = (id: string, dx = 0) => () => {
+      const r = at.rectOf(id);
+      return r ? { x: dx ? r.left + dx : centerOf(r).x, y: centerOf(r).y } : null;
+    };
+    const arm: Arm = createArm(scopeId, () => {
+      const r = at.rectOf('tok:key:decl');
+      return r ? { x: r.left + r.width / 2, y: r.top } : null;
+    });
+    const reach = async (to: () => { x: number; y: number } | null, ms: number) => {
+      await arm.reach(to, ms);
+      alive(g);
+    };
 
-      // Строка for: следующее имя свойства едет из объекта в key. Прежнее имя остаётся в key, пока не прилетит новое.
-      setActive(L_FOR);
-      setCurrent(key);
-      setTag(L_FOR, undefined);
-      setTag(L_LOG, undefined);
-      setLoop((l) => ({ step: i + 1, total: order.length, key: l?.key }));
-      setLit(new Set(['tok:key:decl']));
-      sfx.whoosh();
-      await flyRoute(routeToTag(at, `mem:prop:${key}`, L_FOR, `key = "${key}"`), `"${key}"`, g, 'name', t(700));
-      setTag(
-        L_FOR,
-        tag(
-          <>
-            key = <N>"{key}"</N>
-          </>,
-          'name',
-        ),
-      );
-      sfx.pop();
-      await pulse('tok:key:decl', 'mem:key', g, t(460));
-      setLoop({ step: i + 1, total: order.length, key });
-      await wait(t(300), g);
+    try {
+      for (let i = 0; i < order.length; i += 1) {
+        const key = order[i];
+        const value = byName[key].value;
+        // Первый шаг подробно, следующие быстрее: механизм уже виден.
+        const t = (ms: number) => Math.round(ms * (i === 0 ? 1 : 0.75));
 
-      // Строка console.log: key читается из памяти; со значением — ещё и obj[key] достаёт свойство.
-      setActive(L_LOG);
-      setLit(new Set(['tok:key:log']));
-      sfx.step();
-      await wait(t(240), g);
-      await pulse('tok:key:log', 'mem:key', g, t(460), true);
-      flash(at.getAnchor('tok:key:log'), NAME_COLOR, 500);
-      if (printValue) {
-        setLit(new Set(['tok:key:log', 'tok:obj:read', 'tok:key:read']));
+        // Строка for: рука берёт следующее имя свойства (копию: в объекте оно остаётся) и кладёт в key.
+        // Прежнее имя остаётся в key, пока не принесут новое.
+        setActive(L_FOR);
+        setCurrent(key);
+        setTag(L_FOR, undefined);
+        setTag(L_LOG, undefined);
+        setLoop((l) => ({ step: i + 1, total: order.length, key: l?.key }));
+        setLit(new Set(['tok:key:decl']));
         sfx.whoosh();
-        await pulse('tok:key:read', `mem:prop:${key}`, g, t(460));
-        flash(at.getAnchor(`mem:prop:${key}`), VALUE_COLOR, 500);
-        sfx.whoosh();
-        await flyRoute(routeToTag(at, `mem:prop:${key}`, L_LOG, `"${key}", ${value}`), value, g, 'value', t(700));
+        await reach(pt(`mem:prop:${key}`, 22), t(650));
+        flash(at.getAnchor(`mem:prop:${key}`), NAME_COLOR, 400);
+        arm.hold(`"${key}"`);
+        sfx.tick();
+        await reach(pt('tok:key:decl'), t(650));
         setTag(
-          L_LOG,
+          L_FOR,
           tag(
             <>
-              <N>"{key}"</N>, <V>{value}</V>
+              key = <N>"{key}"</N>
             </>,
+            'name',
           ),
         );
-      } else {
-        setTag(L_LOG, tag(<N>"{key}"</N>, 'name'));
+        sfx.pop();
+        await pulse('tok:key:decl', 'mem:key', g, t(400));
+        setLoop({ step: i + 1, total: order.length, key });
+        await wait(t(200), g);
+
+        // Строка console.log: рука вставляет имя в key; со значением — ещё и obj[key] достаёт свойство.
+        setActive(L_LOG);
+        setLit(new Set(['tok:key:log']));
+        sfx.step();
+        await reach(pt('tok:key:log'), t(500));
+        arm.release();
+        flash(at.getAnchor('tok:key:log'), NAME_COLOR, 500);
+        void arm.home(t(450));
+        if (printValue) {
+          setLit(new Set(['tok:key:log', 'tok:obj:read', 'tok:key:read']));
+          sfx.whoosh();
+          await pulse('tok:key:read', `mem:prop:${key}`, g, t(460));
+          flash(at.getAnchor(`mem:prop:${key}`), VALUE_COLOR, 500);
+          sfx.whoosh();
+          await flyRoute(routeToTag(at, `mem:prop:${key}`, L_LOG, `"${key}", ${value}`), value, g, 'value', t(700));
+          setTag(
+            L_LOG,
+            tag(
+              <>
+                <N>"{key}"</N>, <V>{value}</V>
+              </>,
+            ),
+          );
+        } else {
+          setTag(L_LOG, tag(<N>"{key}"</N>, 'name'));
+        }
+        sfx.pop();
+        await wait(t(260), g);
+        const out = outLine(key);
+        await flyRoute(routeToConsole(at, `tag:${L_LOG}`, out), out, g, printValue ? 'value' : 'name', t(620));
+        print(out);
+        sfx.drop();
+        await wait(t(260), g);
       }
-      sfx.pop();
-      await wait(t(260), g);
-      const out = outLine(key);
-      await flyRoute(routeToConsole(at, `tag:${L_LOG}`, out), out, g, printValue ? 'value' : 'name', t(620));
-      print(out);
-      sfx.drop();
-      await wait(t(260), g);
+    } finally {
+      arm.remove();
     }
 
     // Имена кончились: цикл закончен, область блока вместе с key исчезает.
