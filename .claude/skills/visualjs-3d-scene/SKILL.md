@@ -16,7 +16,7 @@ description: |
 Эталон — `visualJS/animations/src/devtools/ForInDevtools.tsx` (композиция `ForIn1-Devtools`).
 Общие детали — `src/three/kit.tsx` (`Tile`, `RBox`, `Label`, `smooth`, `pulse`, `landSquash`, `squashScale`).
 Правила содержания и вида (физичность, цвет несёт смысл, ничего не прячется, подписи в сцене) —
-в `CLAUDE.md`, пункт «Правила роликов». Базовые правила Remotion для 3D (у `ThreeCanvas` обязательны
+в `projects/jsplaybook/README.md`, раздел «Правила роликов». Базовые правила Remotion для 3D (у `ThreeCanvas` обязательны
 `width`/`height`, `useFrame` нельзя, всё от `useCurrentFrame`) — в `/visualJS:remotion-markup` (`3d.md`).
 Серия jsPlaybook (перспективная камера, мягкие тени, звук) — другой скилл, `/jsplaybook-scene`.
 
