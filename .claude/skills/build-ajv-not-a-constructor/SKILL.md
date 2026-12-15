@@ -1,13 +1,9 @@
 ---
 name: build-ajv-not-a-constructor
 description: |
-  Сборка webpack в Taxmon.Front падает с `TypeError: Ajv is not a constructor` в
-  `schema-utils/dist/validate.js` (вызов из `terser-webpack-plugin`). Триггеры-симптомы:
-  «сборка падает Ajv is not a constructor»; «у коллеги собирается, у меня нет»; «на агенте CI
-  падает, локально идёт»; `npm ls` пишет `invalid` / `ELSPROBLEMS` вокруг `schema-utils` или `ajv`;
-  сборка начала падать после смены версии Node или npm. Решает: причина не в кеше и не в старом
-  `node_modules` — её создаёт слишком широкий `overrides` в `package.json`, а спусковой крючок
-  даёт версия npm. Разобрано на TM-7654 (2026-07-29), пакеты пришли из TM-7386.
+  Сборка Taxmon.Front падает `TypeError: Ajv is not a constructor` (`schema-utils`, `terser-webpack-plugin`):
+  причина — слишком широкий `overrides` в `package.json`, спусковой крючок — версия npm. Триггеры: эта ошибка;
+  «у коллеги собирается, у меня нет»; `npm ls` пишет `invalid` вокруг `schema-utils` или `ajv`.
 ---
 
 # `Ajv is not a constructor` при сборке
