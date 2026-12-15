@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { anchor } from './anchors';
 import { cx } from './cx';
-import { hoverHandlers, useScene } from './scene';
+import { hoverHandlers, useScene, type HintContent } from './scene';
 
 interface ScrubValueProps {
   id: string;
   entity?: string;
-  hint?: string;
+  hint?: HintContent;
   lit?: boolean;
   value: number;
   min: number;

@@ -3,7 +3,7 @@ import { anchor } from './anchors';
 import { cx } from './cx';
 import { LineContext } from './lineContext';
 import { nodeText } from './log';
-import { hoverHandlers, useScene } from './scene';
+import { hoverHandlers, useScene, type HintContent } from './scene';
 
 export type TokKind = 'kw' | 'name' | 'val' | 'punc' | 'builtin';
 
@@ -13,7 +13,7 @@ interface TokProps {
   id?: string;
   /** Сущность, к которой относится слово: по ней рисуются связи с памятью. */
   entity?: string;
-  hint?: string;
+  hint?: HintContent;
   lit?: boolean;
   /** Выделено кликом. */
   selected?: boolean;

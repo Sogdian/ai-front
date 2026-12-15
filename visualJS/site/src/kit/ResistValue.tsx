@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, type PointerEvent, type ReactNode } fro
 import { anchor, useAnchors } from './anchors';
 import { cx } from './cx';
 import { rubber, springBack } from './motion';
-import { hoverHandlers, useScene } from './scene';
+import { hoverHandlers, useScene, type HintContent } from './scene';
 
 interface ResistValueProps {
   id: string;
   /** Строка кода: на ней краснеет напряжение (CSS-переменная --strain). */
   lineId: string;
   entity?: string;
-  hint?: string;
+  hint?: HintContent;
   lit?: boolean;
   /** Отпустили или просто нажали: попытка изменить не удалась. */
   onResist: () => void;

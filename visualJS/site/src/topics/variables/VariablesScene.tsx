@@ -10,10 +10,10 @@ import { nodeText, useTrace } from '../../kit/log';
 import { flash, shake, sleep, vibrate } from '../../kit/motion';
 import { RunStatus } from '../../kit/RunControls';
 import { useRun, useRunControl } from '../../kit/run';
-import { ConsolePanel, Line, Meter, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
+import { ConsolePanel, Hover, Line, Meter, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { ResistValue } from '../../kit/ResistValue';
 import { mid, roundedPath, wirePath, type Pt } from '../../kit/routes';
-import { SceneContext, type HoverInfo, type SceneApi } from '../../kit/scene';
+import { SceneContext, type Doc, type HoverInfo, type SceneApi } from '../../kit/scene';
 import { useScope } from '../../kit/scope';
 import { ScrubValue } from '../../kit/ScrubValue';
 import { sfx } from '../../kit/sfx';
@@ -47,22 +47,89 @@ const ENTITIES: Record<string, { tokens: string[]; cell: string }> = {
   line: { tokens: ['tok:line:decl', 'tok:line:use'], cell: 'mem:line' },
 };
 
+// Подсказки по наведению — как Quick Documentation в WebStorm.
+const PICK = 'Нажми: выделить';
+const STOP = 'Нажми: остановить';
+const GREET_SIG = 'function greet(who: string, times: number): string';
 const HINT = {
-  constant: 'const: значение не поменять. Нажми или потяни «Аня»',
-  constValue: 'Потяни: константа сопротивляется',
-  let: 'let: значение можно менять. Нажми: присвою новое',
-  letValue: 'Тяни влево-вправо: меняй число. Нажми: следующее',
-  start: 'Нажми: функция выполнится',
-  stop: 'Нажми: остановить',
-  local: 'Нажми: выделить. В памяти появится только во время вызова',
-  localLive: 'Нажми: выделить',
-  readName: 'Здесь name читается. Читать константу можно',
-  readCount: 'Здесь читается count',
-  log: 'Нажми: выполню эту строку ещё раз',
-  memName: 'Константа в памяти: закрыта на замок',
-  memCount: 'Нажми: присвою count новое значение',
-  memGreet: 'Функция в памяти тоже значение. Нажми: вызову',
-  scoped: 'Живёт, только пока идёт вызов. Нажми: выделить',
+  constant: {
+    code: 'const name: string',
+    text: 'Константа: значение записывается один раз. Записать другое — ошибка TypeError.',
+    act: 'Нажми или потяни «Аня»: попробовать изменить',
+  },
+  constValue: { code: `"${NAME}": string`, text: 'Значение константы name.', act: 'Потяни: константа сопротивляется' },
+  let: { code: 'let count: number', text: 'Переменная: значение можно заменить другим.', act: 'Нажми: присвоить новое' },
+  letValue: {
+    code: 'count: number',
+    text: 'Значение count. Меняешь его — меняется и вывод greet.',
+    act: 'Тяни влево-вправо: меняй число. Нажми: следующее',
+  },
+  functionKw: {
+    code: 'function',
+    text: 'Объявление функции. Объявленная так функция есть в памяти ещё до того, как выполнится её строка.',
+  },
+  greetDecl: {
+    code: GREET_SIG,
+    text: 'Объявление функции greet с двумя параметрами. Код внутри выполнится при вызове.',
+    act: 'Нажми: вызвать',
+  },
+  greetCall: {
+    code: 'greet(name, count)',
+    text: 'Вызов greet: создаётся область вызова, who и times получают значения name и count.',
+    act: 'Нажми: вызвать',
+  },
+  who: { code: 'who: string', text: 'Параметр greet — локальная переменная. Получает первый аргумент вызова.' },
+  times: { code: 'times: number', text: 'Параметр greet — локальная переменная. Получает второй аргумент вызова.' },
+  line: { code: 'const line: string', text: 'Локальная константа внутри greet.' },
+  constKwLocal: { code: 'const', text: 'Объявляет константу line. Она живёт только внутри вызова greet.' },
+  returnKw: { code: 'return', text: 'Завершает функцию и отдаёт значение туда, где её вызвали.' },
+  hello: { code: '"Привет, ": string', text: 'Строка' },
+  bang: { code: '"!": string', text: 'Строка из одного символа' },
+  repeat: { code: 'String.prototype.repeat(count: number): string', text: 'Возвращает строку, повторённую count раз.' },
+  readName: { code: 'name: string', text: 'Здесь name читается. Читать константу можно.', act: 'Нажми: прочитать' },
+  readCount: { code: 'count: number', text: 'Здесь читается count.', act: 'Нажми: прочитать' },
+  console: { code: 'console: Console', text: 'Встроенный объект браузера для вывода в консоль.', act: 'Нажми: выполнить строку ещё раз' },
+  log: {
+    code: 'console.log(...data: any[]): void',
+    text: 'Печатает в консоль то, что вернула greet.',
+    act: 'Нажми: выполнить строку ещё раз',
+  },
+  assign: { text: 'Присваивание: значение справа записывается в переменную слева' },
+  semicolon: { text: 'Конец инструкции' },
+  params: { text: 'Параметры функции' },
+  body: { text: 'Тело функции: выполняется при вызове' },
+  bodyEnd: { text: 'Конец тела функции greet' },
+  plus: { text: 'Сложение строк: склеивает их в одну' },
+  dot: { text: 'Обращение к методу строки' },
+  callArgs: { text: 'Аргументы вызова' },
+  memGlobal: {
+    text:
+      'Глобальная область: переменные, объявленные вне функций и блоков. Создаются при запуске скрипта и живут, ' +
+      'пока открыта страница. В DevTools const и let отсюда видны в разделе Script.',
+  },
+  memName: {
+    code: 'const name: string',
+    text: 'Константа в памяти. Замок — это const: другое значение сюда не записать.',
+    act: 'Нажми: попробовать изменить',
+  },
+  memCount: { code: 'let count: number', text: 'Переменная в памяти.', act: 'Нажми: присвоить count новое значение' },
+  memGreet: {
+    code: GREET_SIG,
+    text: 'Функция в памяти. Функция — тоже значение (объект): переменная greet держит ссылку на него.',
+    act: 'Нажми: вызвать',
+  },
+  callHeading: {
+    text: 'Область вызова greet(): создаётся при каждом вызове и исчезает, когда функция закончила. Здесь живут параметры и локальные переменные.',
+  },
+  scoped: { text: 'Живёт, только пока идёт вызов greet.', act: PICK },
+  stackHeading: {
+    text: 'Стек вызовов: какие функции выполняются сейчас. Сверху — та, что работает; закончила — её снимают со стека.',
+  },
+  stackFn: { code: 'greet(who, times)', text: 'Сейчас выполняется greet: её вызвали из глобального кода.' },
+  stackGlobal: { text: 'Глобальный код — нижняя запись стека: с него начинается выполнение скрипта.' },
+  calls: { text: 'Сколько раз вызвана greet' },
+  writes: { text: 'Сколько раз в count записали новое значение' },
+  errors: { text: 'Сколько раз код упал с ошибкой — например, при попытке изменить константу' },
   busy: 'Код выполняется. Остановить: нажми на greet',
 };
 
@@ -495,8 +562,10 @@ export function VariablesScene() {
 
   const api = useMemo<SceneApi>(() => ({ busy, hover: setHover }), [busy]);
 
-  const greetHint = calling ? HINT.stop : HINT.start;
-  const localHint = frame ? HINT.localLive : HINT.local;
+  // Пока идёт вызов, нажатие на greet его остановит.
+  const stopping = (doc: Doc): Doc => (calling ? { ...doc, act: STOP } : doc);
+  // Параметры и line есть в памяти только во время вызова.
+  const local = (doc: Doc): Doc => ({ ...doc, act: frame ? PICK : `${PICK}. В памяти появится только во время вызова` });
 
   return (
     <SceneContext.Provider value={api}>
@@ -539,7 +608,9 @@ export function VariablesScene() {
                 <Tok kind="name" id="tok:name:decl" entity="name" hint={HINT.constant} onActivate={resistName}>
                   name
                 </Tok>
-                <Tok kind="punc"> = </Tok>
+                <Tok kind="punc" hint={HINT.assign}>
+                  {' '}={' '}
+                </Tok>
                 <ResistValue
                   id="val:name"
                   lineId="line:1"
@@ -550,7 +621,9 @@ export function VariablesScene() {
                 >
                   "{NAME}"
                 </ResistValue>
-                <Tok kind="punc">;</Tok>
+                <Tok kind="punc" hint={HINT.semicolon}>
+                  ;
+                </Tok>
               </Line>
 
               <Line n={2} active={active === 2} note={tags[2]}>
@@ -560,7 +633,9 @@ export function VariablesScene() {
                 <Tok kind="name" id="tok:count:decl" entity="count" hint={HINT.let} onActivate={nextCount}>
                   count
                 </Tok>
-                <Tok kind="punc"> = </Tok>
+                <Tok kind="punc" hint={HINT.assign}>
+                  {' '}={' '}
+                </Tok>
                 <ScrubValue
                   id="val:count"
                   entity="count"
@@ -573,18 +648,22 @@ export function VariablesScene() {
                   onScrubEnd={scrubEnd}
                   onTap={nextCount}
                 />
-                <Tok kind="punc">;</Tok>
+                <Tok kind="punc" hint={HINT.semicolon}>
+                  ;
+                </Tok>
               </Line>
 
               <Line n={3} active={false} />
 
               <Line n={4} active={active === 4} note={tags[4]}>
-                <Tok kind="kw">function</Tok>{' '}
+                <Tok kind="kw" hint={HINT.functionKw}>
+                  function
+                </Tok>{' '}
                 <Tok
                   kind="name"
                   id="tok:greet:decl"
                   entity="greet"
-                  hint={greetHint}
+                  hint={stopping(HINT.greetDecl)}
                   lit={L('tok:greet:decl')}
                   live
                   className={cx(calling && 'tok-running')}
@@ -592,12 +671,14 @@ export function VariablesScene() {
                 >
                   greet
                 </Tok>
-                <Tok kind="punc">(</Tok>
+                <Tok kind="punc" hint={HINT.params}>
+                  (
+                </Tok>
                 <Tok
                   kind="name"
                   id="tok:who:param"
                   entity="who"
-                  hint={localHint}
+                  hint={local(HINT.who)}
                   lit={L('tok:who:param')}
                   selected={S('who')}
                   live
@@ -605,12 +686,14 @@ export function VariablesScene() {
                 >
                   who
                 </Tok>
-                <Tok kind="punc">, </Tok>
+                <Tok kind="punc" hint={HINT.params}>
+                  ,{' '}
+                </Tok>
                 <Tok
                   kind="name"
                   id="tok:times:param"
                   entity="times"
-                  hint={localHint}
+                  hint={local(HINT.times)}
                   lit={L('tok:times:param')}
                   selected={S('times')}
                   live
@@ -618,17 +701,21 @@ export function VariablesScene() {
                 >
                   times
                 </Tok>
-                <Tok kind="punc">) {'{'}</Tok>
+                <Tok kind="punc" hint={HINT.body}>
+                  ) {'{'}
+                </Tok>
               </Line>
 
               <Line n={5} active={active === 5} note={tags[5]}>
                 {'  '}
-                <Tok kind="kw">const</Tok>{' '}
+                <Tok kind="kw" hint={HINT.constKwLocal}>
+                  const
+                </Tok>{' '}
                 <Tok
                   kind="name"
                   id="tok:line:decl"
                   entity="line"
-                  hint={localHint}
+                  hint={local(HINT.line)}
                   lit={L('tok:line:decl')}
                   selected={S('line')}
                   live
@@ -636,14 +723,20 @@ export function VariablesScene() {
                 >
                   line
                 </Tok>
-                <Tok kind="punc"> = </Tok>
-                <Tok kind="val">"Привет, "</Tok>
-                <Tok kind="punc"> + </Tok>
+                <Tok kind="punc" hint={HINT.assign}>
+                  {' '}={' '}
+                </Tok>
+                <Tok kind="val" hint={HINT.hello}>
+                  "Привет, "
+                </Tok>
+                <Tok kind="punc" hint={HINT.plus}>
+                  {' '}+{' '}
+                </Tok>
                 <Tok
                   kind="name"
                   id="tok:who:use"
                   entity="who"
-                  hint={localHint}
+                  hint={local(HINT.who)}
                   lit={L('tok:who:use')}
                   selected={S('who')}
                   live
@@ -651,17 +744,21 @@ export function VariablesScene() {
                 >
                   who
                 </Tok>
-                <Tok kind="punc">;</Tok>
+                <Tok kind="punc" hint={HINT.semicolon}>
+                  ;
+                </Tok>
               </Line>
 
               <Line n={6} active={active === 6} note={tags[6]}>
                 {'  '}
-                <Tok kind="kw">return</Tok>{' '}
+                <Tok kind="kw" hint={HINT.returnKw}>
+                  return
+                </Tok>{' '}
                 <Tok
                   kind="name"
                   id="tok:line:use"
                   entity="line"
-                  hint={localHint}
+                  hint={local(HINT.line)}
                   lit={L('tok:line:use')}
                   selected={S('line')}
                   live
@@ -669,16 +766,26 @@ export function VariablesScene() {
                 >
                   line
                 </Tok>
-                <Tok kind="punc"> + </Tok>
-                <Tok kind="val">"!"</Tok>
-                <Tok kind="punc">.</Tok>
-                <Tok kind="builtin">repeat</Tok>
-                <Tok kind="punc">(</Tok>
+                <Tok kind="punc" hint={HINT.plus}>
+                  {' '}+{' '}
+                </Tok>
+                <Tok kind="val" hint={HINT.bang}>
+                  "!"
+                </Tok>
+                <Tok kind="punc" hint={HINT.dot}>
+                  .
+                </Tok>
+                <Tok kind="builtin" hint={HINT.repeat}>
+                  repeat
+                </Tok>
+                <Tok kind="punc" hint={HINT.callArgs}>
+                  (
+                </Tok>
                 <Tok
                   kind="name"
                   id="tok:times:use"
                   entity="times"
-                  hint={localHint}
+                  hint={local(HINT.times)}
                   lit={L('tok:times:use')}
                   selected={S('times')}
                   live
@@ -686,29 +793,37 @@ export function VariablesScene() {
                 >
                   times
                 </Tok>
-                <Tok kind="punc">);</Tok>
+                <Tok kind="punc" hint={HINT.callArgs}>
+                  );
+                </Tok>
               </Line>
 
               <Line n={7} active={false}>
-                <Tok kind="punc">{'}'}</Tok>
+                <Tok kind="punc" hint={HINT.bodyEnd}>
+                  {'}'}
+                </Tok>
               </Line>
 
               <Line n={8} active={false} />
 
               <Line n={9} active={active === 9} note={tags[9]}>
-                <Tok kind="builtin" hint={HINT.log} onActivate={rerunClick}>
+                <Tok kind="builtin" hint={HINT.console} onActivate={rerunClick}>
                   console
                 </Tok>
-                <Tok kind="punc">.</Tok>
+                <Tok kind="punc" hint={HINT.dot}>
+                  .
+                </Tok>
                 <Tok kind="builtin" hint={HINT.log} onActivate={rerunClick}>
                   log
                 </Tok>
-                <Tok kind="punc">(</Tok>
+                <Tok kind="punc" hint={HINT.callArgs}>
+                  (
+                </Tok>
                 <Tok
                   kind="name"
                   id="tok:greet:call"
                   entity="greet"
-                  hint={greetHint}
+                  hint={stopping(HINT.greetCall)}
                   lit={L('tok:greet:call')}
                   live
                   className={cx(calling && 'tok-running')}
@@ -716,7 +831,9 @@ export function VariablesScene() {
                 >
                   greet
                 </Tok>
-                <Tok kind="punc">(</Tok>
+                <Tok kind="punc" hint={HINT.callArgs}>
+                  (
+                </Tok>
                 <Tok
                   kind="name"
                   id="tok:name:arg"
@@ -727,7 +844,9 @@ export function VariablesScene() {
                 >
                   name
                 </Tok>
-                <Tok kind="punc">, </Tok>
+                <Tok kind="punc" hint={HINT.callArgs}>
+                  ,{' '}
+                </Tok>
                 <Tok
                   kind="name"
                   id="tok:count:arg"
@@ -738,7 +857,9 @@ export function VariablesScene() {
                 >
                   count
                 </Tok>
-                <Tok kind="punc">));</Tok>
+                <Tok kind="punc" hint={HINT.callArgs}>
+                  ));
+                </Tok>
               </Line>
             </div>
 
@@ -747,13 +868,15 @@ export function VariablesScene() {
 
           <aside className="side">
             <div className="meters">
-              <Meter label="Вызовы" value={stats.calls} />
-              <Meter label="Записи" value={stats.writes} />
-              <Meter label="Ошибки" value={stats.errors} danger />
+              <Meter label="Вызовы" value={stats.calls} doc={HINT.calls} />
+              <Meter label="Записи" value={stats.writes} doc={HINT.writes} />
+              <Meter label="Ошибки" value={stats.errors} danger doc={HINT.errors} />
             </div>
 
             <section className="mem">
-              <h3 className="label">Память · глобальная область</h3>
+              <Hover as="h3" className="label" doc={HINT.memGlobal}>
+                Память · глобальная область
+              </Hover>
               <Cell
                 id="mem:name"
                 entity="name"
@@ -778,20 +901,22 @@ export function VariablesScene() {
                 kind="fn"
                 value="ƒ (who, times)"
                 active={frame !== null && !frame.closing}
-                hint={calling ? HINT.stop : HINT.memGreet}
+                hint={stopping(HINT.memGreet)}
                 live
                 onActivate={toggleGreet}
               />
 
               {frame && (
                 <div className={cx('scope', frame.closing && 'scope-out')}>
-                  <h4 className="label label-green">Вызов greet()</h4>
+                  <Hover as="h4" className="label label-green" doc={HINT.callHeading}>
+                    Вызов greet()
+                  </Hover>
                   <Cell
                     id="mem:who"
                     entity="who"
                     name="who"
                     value={frame.who === undefined ? undefined : `"${frame.who}"`}
-                    hint={HINT.scoped}
+                    hint={{ ...HINT.who, ...HINT.scoped }}
                     selected={S('who')}
                     live
                     onActivate={() => select('who')}
@@ -801,7 +926,7 @@ export function VariablesScene() {
                     entity="times"
                     name="times"
                     value={frame.times === undefined ? undefined : String(frame.times)}
-                    hint={HINT.scoped}
+                    hint={{ ...HINT.times, ...HINT.scoped }}
                     selected={S('times')}
                     live
                     onActivate={() => select('times')}
@@ -812,7 +937,7 @@ export function VariablesScene() {
                     name="line"
                     kind="const"
                     value={frame.line === undefined ? undefined : `"${frame.line}"`}
-                    hint={HINT.scoped}
+                    hint={{ ...HINT.line, ...HINT.scoped }}
                     selected={S('line')}
                     live
                     onActivate={() => select('line')}
@@ -822,10 +947,18 @@ export function VariablesScene() {
             </section>
 
             <section className="stack">
-              <h3 className="label">Стек вызовов</h3>
-              {frame && !frame.closing && <div className="stack-row stack-top">greet(who, times)</div>}
+              <Hover as="h3" className="label" doc={HINT.stackHeading}>
+                Стек вызовов
+              </Hover>
+              {frame && !frame.closing && (
+                <Hover as="div" className="stack-row stack-top" doc={HINT.stackFn}>
+                  greet(who, times)
+                </Hover>
+              )}
               {busy ? (
-                <div className="stack-row">глобальный код</div>
+                <Hover as="div" className="stack-row" doc={HINT.stackGlobal}>
+                  глобальный код
+                </Hover>
               ) : (
                 <div className="stack-empty">пусто: код не выполняется</div>
               )}

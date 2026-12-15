@@ -10,9 +10,9 @@ import { nodeText, useTrace } from '../../kit/log';
 import { flash, sleep } from '../../kit/motion';
 import { RunStatus } from '../../kit/RunControls';
 import { useRun, useRunControl } from '../../kit/run';
-import { ConsolePanel, Line, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
+import { ConsolePanel, Hover, Line, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { roundedPath, wirePath, type Pt } from '../../kit/routes';
-import { SceneContext, type HoverInfo, type SceneApi } from '../../kit/scene';
+import { SceneContext, type Doc, type HoverInfo, type SceneApi } from '../../kit/scene';
 import { useScope } from '../../kit/scope';
 import { sfx } from '../../kit/sfx';
 import { Tok } from '../../kit/Tok';
@@ -46,6 +46,9 @@ export interface ForInConfig {
   /** Подпись под объектом в памяти. */
   note?: string;
 }
+
+/** Тип значения, как его показал бы WebStorm. */
+const typeOf = (value: string) => (value.startsWith('"') ? 'string' : 'number');
 
 /** Значение без кавычек — так его печатает console.log. */
 const printed = (value: string) => value.replace(/^"(.*)"$/, '$1');
@@ -209,24 +212,123 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     return map;
   }, [fn, obj, props, printValue]);
 
+  // Подсказки по наведению — как Quick Documentation в WebStorm.
+  const propName = (p: ForInProp) => (p.quoted ? `"${p.name}"` : p.name);
+  const shape = `{ ${props.map((p) => `${propName(p)}: ${typeOf(p.value)}`).join('; ')} }`;
+  const PICK = 'Нажми: выделить';
+  const STOP = 'Нажми: остановить';
   const HINT = {
-    obj: `${obj}: объект со свойствами. Нажми: выделить`,
-    prop: 'Имя свойства. Нажми: выделить',
-    value: 'Значение свойства. Нажми: выделить',
-    fn: `Нажми: ${fn} выполнится — всё, что внутри неё`,
-    loop: `Нажми: цикл переберёт свойства ${obj}`,
-    stop: 'Нажми: остановить',
-    in: `in: перебрать имена свойств объекта ${obj}`,
-    let: 'let: key живёт только внутри цикла',
-    key: 'key: имя свойства на текущем шаге. Нажми: выделить',
-    read: `${obj}[key]: значение свойства, чьё имя сейчас в key`,
-    log: 'console.log печатает в консоль',
-    memObj: `В ${obj} лежит объект, его свойства ниже. Нажми: выделить`,
-    memProp: 'Свойство объекта: имя и значение. Нажми: выделить',
-    memFn: `Функция в памяти. Нажми: ${fn} выполнится`,
-    memKey: 'key получает имена свойств по очереди. Нажми: выделить',
+    constKw: {
+      code: 'const',
+      text: 'Объявляет переменную, в которую нельзя записать другое значение. Если в ней объект, его свойства менять можно.',
+    },
+    obj: {
+      code: `const ${obj}: ${shape}`,
+      text: `Переменная ${obj} из глобальной области. В ней не сам объект, а ссылка на него: объект движок хранит отдельно, в куче.`,
+      act: PICK,
+    },
+    objLiteral: {
+      code: `${obj} = { … }`,
+      text:
+        'Литерал объекта. Когда строка выполняется, движок создаёт в куче новый объект, записывает в него свойства ' +
+        'сверху вниз и кладёт в переменную ссылку на этот объект.',
+    },
+    prop: (p: ForInProp): Doc => ({
+      code: `(property) ${propName(p)}: ${typeOf(p.value)}`,
+      text: p.quoted
+        ? `Имя свойства — строка "${p.name}". Имена, похожие на целые числа, for..in выдаёт первыми, по возрастанию.`
+        : 'Имя свойства (ключ). Ключ — всегда строка: по нему движок находит значение.',
+      act: PICK,
+    }),
+    value: (p: ForInProp): Doc => ({
+      code: `${p.value}: ${typeOf(p.value)}`,
+      text: 'Значение свойства. Хранится в объекте вместе со своим именем.',
+      act: PICK,
+    }),
+    colon: { text: 'Отделяет имя свойства от значения' },
+    comma: { text: 'Разделяет свойства объекта' },
+    objEnd: { text: 'Конец литерала объекта' },
+    fn: {
+      code: `const ${fn}: () => void`,
+      text: 'Стрелочная функция без параметров. Объявление только кладёт функцию в память; код внутри выполнится при вызове.',
+      act: `Нажми: вызвать ${fn}()`,
+    },
+    arrow: { code: '() => { … }', text: 'Стрелочная функция: в ( ) — параметры (здесь их нет), в { } — тело.' },
+    fnEnd: { text: `Конец тела функции ${fn}` },
+    loop: {
+      code: `for (let key in ${obj}) { … }`,
+      text:
+        'Цикл for..in. Берёт список имён свойств объекта и на каждом шаге кладёт следующее имя в key. ' +
+        'Сначала имена-числа по возрастанию, потом остальные — в порядке добавления.',
+      act: 'Нажми: запустить только цикл',
+    },
+    loopHead: { text: 'Заголовок цикла: какую переменную заводить и чьи свойства перебирать' },
+    loopBody: { text: 'Начало тела цикла: выполняется на каждом шаге' },
+    loopEnd: { text: 'Конец тела цикла: дальше следующий шаг или выход из цикла' },
+    let: {
+      code: 'let key: string',
+      text: 'На каждом шаге создаётся новая переменная key в области блока for. Снаружи цикла её нет.',
+    },
+    in: { code: `key in ${obj}`, text: `in: чьи свойства перебирать — объекта ${obj}.` },
+    key: {
+      code: 'let key: string',
+      text: printValue
+        ? `Имя свойства на текущем шаге — строка. Значение по этому имени читает ${obj}[key].`
+        : 'Имя свойства на текущем шаге — строка. Значение свойства в key не попадает и здесь не читается.',
+      act: PICK,
+    },
+    read: {
+      code: `${obj}[key]`,
+      text: `Чтение свойства по имени из key: движок находит в объекте свойство с этим именем и берёт значение. Номеров у свойств нет — только имена.`,
+    },
+    console: { code: 'console: Console', text: 'Встроенный объект браузера для вывода в консоль.' },
+    log: {
+      code: 'console.log(...data: any[]): void',
+      text: 'Печатает значения в консоль через пробел. Строки печатаются без кавычек.',
+    },
+    logArgs: { text: 'Аргументы вызова console.log' },
+    memGlobal: {
+      text:
+        'Глобальная область: переменные, объявленные вне функций и блоков. Создаются при запуске скрипта и живут, ' +
+        'пока открыта страница. В DevTools const и let отсюда видны в разделе Script.',
+    },
+    memObj: {
+      code: `const ${obj}: ${shape}`,
+      text:
+        `Ячейка переменной ${obj}. В ней ссылка {…} на объект, сам объект показан ниже. ` +
+        'Замок — это const: другую ссылку сюда не записать, а свойства объекта менять можно.',
+      act: PICK,
+    },
+    objHeading: {
+      text:
+        `Объект, на который ссылается ${obj}. Его создал литерал { … }. ` +
+        'Объекты движок хранит в куче — общей памяти, а переменные держат на них ссылки.',
+    },
+    memProp: (name: string, value: string): Doc => ({
+      code: `${name}: ${value}`,
+      text: printValue
+        ? `Свойство объекта. Подсвечено, когда его имя лежит в key; ${obj}[key] читает его значение.`
+        : 'Свойство объекта. Подсвечено, когда его имя лежит в key. Значение при этом не читается.',
+      act: PICK,
+    }),
+    memFn: {
+      code: `${fn}: () => void`,
+      text: 'Функция в памяти. Функция — тоже объект: переменная держит ссылку на него.',
+      act: `Нажми: вызвать ${fn}()`,
+    },
+    callHeading: {
+      text: `Область вызова ${fn}(): создаётся при каждом вызове и исчезает, когда функция закончила. Здесь живут её локальные переменные.`,
+    },
+    blockHeading: { text: 'Область блока for: здесь живёт key. С let каждый шаг цикла получает свою новую область.' },
+    memKey: { code: 'let key: string', text: 'key получает имена свойств по очереди.', act: PICK },
+    stackHeading: {
+      text: 'Стек вызовов: какие функции выполняются сейчас. Сверху — та, что работает; закончила — её снимают со стека.',
+    },
+    stackFn: { code: `${fn}()`, text: `Сейчас выполняется ${fn}: её вызвали из глобального кода.` },
+    stackGlobal: { text: 'Глобальный код — нижняя запись стека: с него начинается выполнение скрипта.' },
     busy: `Выполняется. Остановить: нажми на ${fn} или for`,
   };
+  const stopping = (doc: Doc): Doc => ({ ...doc, act: STOP });
 
   // ---------- мелкие помощники ----------
 
@@ -442,9 +544,9 @@ export function ForInExample({ config }: { config: ForInConfig }) {
 
   const blockScope: ReactNode = loop ? (
     <div className={cx('scope', loop.closing && 'scope-out')}>
-      <h4 className="label label-green">
+      <Hover as="h4" className="label label-green" doc={HINT.blockHeading}>
         Область блока for{loop.step > 0 && ` · шаг ${loop.step} из ${loop.total}`}
-      </h4>
+      </Hover>
       <Cell
         id="mem:key"
         entity="key"
@@ -459,7 +561,9 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     </div>
   ) : (
     <div className="scope scope-idle">
-      <h4 className="label">Область блока for</h4>
+      <Hover as="h4" className="label" doc={HINT.blockHeading}>
+        Область блока for
+      </Hover>
       <p className="scope-note">Пока пусто: создаётся, когда цикл начинает работу.</p>
     </div>
   );
@@ -492,8 +596,14 @@ export function ForInExample({ config }: { config: ForInConfig }) {
           <div className="left">
             <div className="code" ref={anchor('panel:code')}>
               <Line n={L_OBJ} active={false}>
-                <Tok kind="kw">const</Tok> {objTok('tok:obj:decl')}
-                <Tok kind="punc"> = {'{'}</Tok>
+                <Tok kind="kw" hint={HINT.constKw}>
+                  const
+                </Tok>{' '}
+                {objTok('tok:obj:decl')}
+                <Tok kind="punc" hint={HINT.objLiteral}>
+                  {' '}
+                  = {'{'}
+                </Tok>
               </Line>
 
               {props.map((p, i) => {
@@ -505,43 +615,51 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                       kind="name"
                       id={`tok:prop:${p.name}`}
                       entity={entity}
-                      hint={HINT.prop}
+                      hint={HINT.prop(p)}
                       selected={S(entity)}
                       live
                       onActivate={() => select(entity)}
                     >
                       {p.quoted ? `"${p.name}"` : p.name}
                     </Tok>
-                    <Tok kind="punc">: </Tok>
+                    <Tok kind="punc" hint={HINT.colon}>
+                      :{' '}
+                    </Tok>
                     <Tok
                       kind="val"
                       id={`tok:pval:${p.name}`}
                       entity={entity}
-                      hint={HINT.value}
+                      hint={HINT.value(p)}
                       selected={S(entity)}
                       live
                       onActivate={() => select(entity)}
                     >
                       {p.value}
                     </Tok>
-                    <Tok kind="punc">,</Tok>
+                    <Tok kind="punc" hint={HINT.comma}>
+                      ,
+                    </Tok>
                   </Line>
                 );
               })}
 
               <Line n={L_OBJ_END} active={false}>
-                <Tok kind="punc">{'};'}</Tok>
+                <Tok kind="punc" hint={HINT.objEnd}>
+                  {'};'}
+                </Tok>
               </Line>
 
               <Line n={L_BLANK} active={false} />
 
               <Line n={L_FN} active={active === L_FN} note={tags[L_FN]}>
-                <Tok kind="kw">const</Tok>{' '}
+                <Tok kind="kw" hint={HINT.constKw}>
+                  const
+                </Tok>{' '}
                 <Tok
                   kind="name"
                   id="tok:fn:decl"
                   entity={fn}
-                  hint={task === 'call' ? HINT.stop : HINT.fn}
+                  hint={task === 'call' ? stopping(HINT.fn) : HINT.fn}
                   lit={L('tok:fn:decl')}
                   live
                   className={cx(task === 'call' && 'tok-running')}
@@ -549,7 +667,10 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                 >
                   {fn}
                 </Tok>
-                <Tok kind="punc"> = () =&gt; {'{'}</Tok>
+                <Tok kind="punc" hint={HINT.arrow}>
+                  {' '}
+                  = () =&gt; {'{'}
+                </Tok>
               </Line>
 
               <Line n={L_FOR} active={active === L_FOR} note={tags[L_FOR]}>
@@ -557,7 +678,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                 <Tok
                   kind="kw"
                   id="tok:for"
-                  hint={busy ? HINT.stop : HINT.loop}
+                  hint={busy ? stopping(HINT.loop) : HINT.loop}
                   lit={L('tok:for')}
                   live
                   className={cx(task !== null && 'tok-running')}
@@ -565,7 +686,9 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                 >
                   for
                 </Tok>
-                <Tok kind="punc"> (</Tok>
+                <Tok kind="punc" hint={HINT.loopHead}>
+                  {' '}(
+                </Tok>
                 <Tok kind="kw" hint={HINT.let}>
                   let
                 </Tok>{' '}
@@ -574,23 +697,29 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                   in
                 </Tok>{' '}
                 {objTok('tok:obj:loop')}
-                <Tok kind="punc">) {'{'}</Tok>
+                <Tok kind="punc" hint={HINT.loopBody}>
+                  ) {'{'}
+                </Tok>
               </Line>
 
               <Line n={L_LOG} active={active === L_LOG} note={tags[L_LOG]}>
                 {'    '}
-                <Tok kind="builtin" hint={HINT.log}>
+                <Tok kind="builtin" hint={HINT.console}>
                   console
                 </Tok>
                 <Tok kind="punc">.</Tok>
                 <Tok kind="builtin" hint={HINT.log}>
                   log
                 </Tok>
-                <Tok kind="punc">(</Tok>
+                <Tok kind="punc" hint={HINT.logArgs}>
+                  (
+                </Tok>
                 {keyTok('tok:key:log')}
                 {printValue && (
                   <>
-                    <Tok kind="punc">, </Tok>
+                    <Tok kind="punc" hint={HINT.logArgs}>
+                      ,{' '}
+                    </Tok>
                     {objTok('tok:obj:read')}
                     <Tok kind="punc" hint={HINT.read}>
                       [
@@ -601,16 +730,22 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                     </Tok>
                   </>
                 )}
-                <Tok kind="punc">);</Tok>
+                <Tok kind="punc" hint={HINT.logArgs}>
+                  );
+                </Tok>
               </Line>
 
               <Line n={L_FOR_END} active={false}>
                 {'  '}
-                <Tok kind="punc">{'}'}</Tok>
+                <Tok kind="punc" hint={HINT.loopEnd}>
+                  {'}'}
+                </Tok>
               </Line>
 
               <Line n={L_FN_END} active={active === L_FN_END}>
-                <Tok kind="punc">{'};'}</Tok>
+                <Tok kind="punc" hint={HINT.fnEnd}>
+                  {'};'}
+                </Tok>
               </Line>
             </div>
 
@@ -619,7 +754,9 @@ export function ForInExample({ config }: { config: ForInConfig }) {
 
           <aside className="side">
             <section className="mem">
-              <h3 className="label">Память · глобальная область</h3>
+              <Hover as="h3" className="label" doc={HINT.memGlobal}>
+                Память · глобальная область
+              </Hover>
               <Cell
                 id="mem:obj"
                 entity={obj}
@@ -632,7 +769,9 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                 onActivate={() => select(obj)}
               />
               <div className="obj">
-                <h4 className="label">Объект в {obj}</h4>
+                <Hover as="h4" className="label" doc={HINT.objHeading}>
+                  Объект в {obj}
+                </Hover>
                 {order.map((name) => {
                   const entity = `prop:${name}`;
                   return (
@@ -644,7 +783,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                       value={byName[name].value}
                       active={current === name}
                       selected={S(entity)}
-                      hint={HINT.memProp}
+                      hint={HINT.memProp(name, byName[name].value)}
                       live
                       onActivate={() => select(entity)}
                     />
@@ -659,7 +798,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                 kind="fn"
                 value="ƒ ()"
                 active={task === 'call' && !loop?.closing}
-                hint={task === 'call' ? HINT.stop : HINT.memFn}
+                hint={task === 'call' ? stopping(HINT.memFn) : HINT.memFn}
                 live
                 onActivate={() => toggle('call')}
               />
@@ -668,7 +807,9 @@ export function ForInExample({ config }: { config: ForInConfig }) {
             <section className="mem">
               {task === 'call' ? (
                 <div className="scope">
-                  <h4 className="label label-green">Вызов {fn}()</h4>
+                  <Hover as="h4" className="label label-green" doc={HINT.callHeading}>
+                    Вызов {fn}()
+                  </Hover>
                   {blockScope}
                 </div>
               ) : (
@@ -677,10 +818,18 @@ export function ForInExample({ config }: { config: ForInConfig }) {
             </section>
 
             <section className="stack">
-              <h3 className="label">Стек вызовов</h3>
-              {task === 'call' && <div className="stack-row stack-top">{fn}()</div>}
+              <Hover as="h3" className="label" doc={HINT.stackHeading}>
+                Стек вызовов
+              </Hover>
+              {task === 'call' && (
+                <Hover as="div" className="stack-row stack-top" doc={HINT.stackFn}>
+                  {fn}()
+                </Hover>
+              )}
               {busy ? (
-                <div className="stack-row">глобальный код</div>
+                <Hover as="div" className="stack-row" doc={HINT.stackGlobal}>
+                  глобальный код
+                </Hover>
               ) : (
                 <div className="stack-empty">пусто: код не выполняется</div>
               )}

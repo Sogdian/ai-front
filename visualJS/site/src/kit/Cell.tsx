@@ -1,6 +1,6 @@
 import { anchor } from './anchors';
 import { cx } from './cx';
-import { hoverHandlers, useScene } from './scene';
+import { hoverHandlers, useScene, type HintContent } from './scene';
 
 interface CellProps {
   /** Имя ячейки для анимаций; у места под значение — `${id}:val`, у замка — `${id}:lock`. */
@@ -8,7 +8,7 @@ interface CellProps {
   name: string;
   value?: string;
   entity?: string;
-  hint?: string;
+  hint?: HintContent;
   kind?: 'var' | 'const' | 'fn';
   /** name — в ячейке лежит имя (например, имя свойства в key): значение синее, а не оранжевое. */
   tone?: 'name';
@@ -64,7 +64,7 @@ export function Cell(props: CellProps) {
 
 function Lock({ id }: { id: string }) {
   return (
-    <span ref={anchor(id)} className="cell-lock" title="только чтение">
+    <span ref={anchor(id)} className="cell-lock">
       <svg viewBox="0 0 12 14" width="12" height="14" aria-hidden>
         <rect x="1" y="6" width="10" height="7.3" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
         <path d="M3.3 6V4.2a2.7 2.7 0 0 1 5.4 0V6" fill="none" stroke="currentColor" strokeWidth="1.4" />
