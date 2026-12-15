@@ -232,7 +232,6 @@ html,
 
 .run-controls .chip:disabled {
   opacity: 0.35;
-  cursor: default;
 }
 
 .run-controls .chip:disabled:hover {
@@ -330,7 +329,6 @@ html,
 
 .speed-btn:disabled {
   opacity: 0.35;
-  cursor: default;
 }
 
 .speed-input {
@@ -353,6 +351,11 @@ html,
 
 .chip:hover {
   color: #fff;
+}
+
+/* кнопка сейчас не работает: курсор «нельзя» */
+.chip:disabled {
+  cursor: not-allowed;
 }
 
 .chip-on {
