@@ -5,6 +5,7 @@ import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
 import { cancelFlights, flyAlong, pulseAlong, type Tone } from '../../kit/flight';
 import { Frame } from '../../kit/Frame';
+import { SideSplit } from '../../kit/SideSplit';
 import { Hint } from '../../kit/Hint';
 import { Icon } from '../../kit/icons';
 import { nodeText, useTrace } from '../../kit/log';
@@ -601,6 +602,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
 
         <div className="stage">
           <div className="left">
+            <SideSplit />
             <div className="code" ref={anchor('panel:code')}>
               <Line n={L_OBJ} active={false}>
                 <Tok kind="kw" hint={HINT.constKw}>

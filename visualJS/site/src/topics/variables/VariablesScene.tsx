@@ -7,6 +7,7 @@ import { cancelFlights, flyAlong, pulseAlong } from '../../kit/flight';
 import { Hint } from '../../kit/Hint';
 import { Icon } from '../../kit/icons';
 import { Frame } from '../../kit/Frame';
+import { SideSplit } from '../../kit/SideSplit';
 import { nodeText, useTrace } from '../../kit/log';
 import { flash, shake, sleep, vibrate } from '../../kit/motion';
 import { RunStatus } from '../../kit/RunControls';
@@ -595,6 +596,7 @@ export function VariablesScene() {
 
         <div className="stage">
           <div className="left">
+            <SideSplit />
             <div className="code" ref={anchor('panel:code')}>
               <Line n={1} active={active === 1} note={tags[1]}>
                 <Tok

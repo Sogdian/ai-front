@@ -603,11 +603,13 @@ html,
 .stage {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  /* колонка кода не уже самого кода; ширины, заданные границей, ставит SideSplit */
+  grid-template-columns: minmax(max-content, 1fr) 340px;
   min-height: 0;
 }
 
 .left {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -922,6 +924,8 @@ html,
   flex-direction: column;
   gap: 12px;
   min-height: 0;
+  /* ширину колонке задаёт граница (SideSplit), а не содержимое: иначе окно разъезжается */
+  contain: inline-size;
   padding: 10px 12px;
   overflow-y: auto;
 }
@@ -1425,6 +1429,22 @@ html,
   margin: 0;
   color: var(--dim);
   font-size: 12px;
+}
+
+/* граница между кодом и памятью: потянуть — поменять ширину колонок */
+.side-split {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  bottom: 0;
+  z-index: 5;
+  width: 9px;
+  cursor: col-resize;
+}
+
+.side-split:hover,
+.side-split:active {
+  background: linear-gradient(90deg, transparent 3px, var(--line-bright) 3px, var(--line-bright) 6px, transparent 6px);
 }
 
 /* уголок окна сцены: потянуть — поменять размер */
