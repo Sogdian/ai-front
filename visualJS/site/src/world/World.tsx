@@ -265,11 +265,21 @@ export function World() {
   };
 
   // Первый показ: все свёрнуты; холст там, где был в прошлый раз, или разделы посередине экрана.
+  // Если в прошлый раз ушли в пустое место и разделов на экране не видно — тоже посередине, иначе экран пустой.
   useLayoutEffect(() => {
     const world = worldRef.current;
     const plane = planeRef.current;
     for (const key of OLD_KEYS) localStorage.removeItem(key);
-    if (!loadCamera() && world && plane) {
+    const saved = loadCamera();
+    const lost =
+      saved !== null &&
+      world !== null &&
+      plane !== null &&
+      (saved.x + plane.offsetWidth * saved.z < 0 ||
+        saved.x > world.clientWidth ||
+        saved.y + plane.offsetHeight * saved.z < 0 ||
+        saved.y > world.clientHeight);
+    if ((!saved || lost) && world && plane) {
       cam.current = {
         x: Math.max(MARGIN, (world.clientWidth - plane.offsetWidth) / 2),
         y: Math.max(MARGIN, (world.clientHeight - plane.offsetHeight) / 2),
