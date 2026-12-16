@@ -5,11 +5,13 @@ import { RunControls } from '../kit/RunControls';
 import { ScopeContext } from '../kit/scope';
 import { setZoom } from '../kit/zoom';
 import { allItems, zones, type Exhibit, type Topic, type Zone } from './exhibits';
+import { Starfield } from './Starfield';
 
 // Мир — шар: названия разделов, темы и предметы-примеры лежат плитками на его поверхности. Тянуть фон или колесо —
 // шар вращается и остаётся так; Ctrl + «+» / «−» и Ctrl + колесо — ближе / дальше. Клик по плитке раскрывает пример
 // ровным окном лицом к тебе: окно держится за свою плитку и едет вместе с ней. Раскрытых сколько угодно.
 // Свернуть — «← Назад» в окне или клик по названию темы. ← → — повернуть шар к соседнему предмету.
+// Вокруг — звёздное небо, в середине шара — чёрная дыра: плитки кружат вокруг неё.
 
 const CAMERA_KEY = 'jsplaybook.world.sphere';
 /** Радиус шара в пикселях поверхности (при масштабе 100 %). */
@@ -24,6 +26,10 @@ const ZONE_GAP = 120;
 const ROW_ZONE = -175;
 const ROW_TOPIC = -110;
 const ROW_ITEM = 0;
+/** Тень чёрной дыры — такая доля радиуса шара. */
+const HOLE = 0.19;
+/** Наклон диска чёрной дыры к глазу, когда шар не наклонён (90° — ребром). */
+const DISK_TILT = 78;
 /** Наклон шара вверх-вниз — не дальше полюсов. */
 const RX_MAX = 80;
 const Z_MIN = 0.2;
@@ -148,7 +154,7 @@ interface Drag {
 export function World() {
   const worldRef = useRef<HTMLDivElement | null>(null);
   const sphereRef = useRef<HTMLDivElement | null>(null);
-  const ballRef = useRef<HTMLDivElement | null>(null);
+  const holeRef = useRef<HTMLDivElement | null>(null);
   const zoomLabel = useRef<HTMLSpanElement | null>(null);
   /** Плитки на шаре по ключу карточки. */
   const tiles = useRef(new Map<string, HTMLDivElement>());
@@ -189,13 +195,11 @@ export function World() {
     if (sphere) {
       sphere.style.transform = `translateZ(${-R * c.z}px) scale3d(${c.z}, ${c.z}, ${c.z}) rotateX(${c.rx}deg) rotateY(${c.ry}deg)`;
     }
-    // Очертание шара: его край, каким его видит глаз.
-    const ball = ballRef.current;
-    if (ball) {
-      const rho = R * c.z;
-      const d = EYE + rho;
-      const r = (EYE * rho) / Math.sqrt(d * d - rho * rho);
-      ball.style.width = ball.style.height = `${2 * r}px`;
+    // Чёрная дыра растёт с масштабом; диск раскрывается, когда шар наклоняют.
+    const hole = holeRef.current;
+    if (hole) {
+      hole.style.setProperty('--bh-s', `${2 * HOLE * R * c.z}px`);
+      hole.style.setProperty('--bh-tilt', String(Math.cos(clamp(DISK_TILT - c.rx, 4, 86) * DEG)));
     }
     // Плитки ближе к краю шара тусклее, на обратной стороне не видны и не нажимаются.
     for (const card of cards) {
@@ -218,8 +222,9 @@ export function World() {
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
       const now = cam.current;
-      localStorage.setItem(CAMERA_KEY, JSON.stringify(now));
-      log('move', { rx: Number(now.rx.toFixed(1)), ry: Number(now.ry.toFixed(1)), z: Number(now.z.toFixed(3)) });
+      const short = { rx: Number(now.rx.toFixed(1)), ry: Number(now.ry.toFixed(1)), z: Number(now.z.toFixed(3)) };
+      localStorage.setItem(CAMERA_KEY, JSON.stringify(short));
+      log('move', short);
     }, 300);
   };
 
@@ -534,8 +539,22 @@ export function World() {
         e.stopPropagation();
       }}
     >
+      <Starfield getTurn={() => cam.current} />
       <div className="globe" style={{ perspective: `${EYE}px` }}>
-        <div className="ball" ref={ballRef} />
+        <div className="bh" ref={holeRef}>
+          <div className="bh-halo" />
+          <div className="bh-lens" />
+          <div className="bh-disk bh-disk-back">
+            <div className="bh-ring" />
+            <div className="bh-beam" />
+          </div>
+          <div className="bh-photon" />
+          <div className="bh-shadow" />
+          <div className="bh-disk bh-disk-front">
+            <div className="bh-ring" />
+            <div className="bh-beam" />
+          </div>
+        </div>
         <div className="sphere" ref={sphereRef}>
           {cards.map(renderCard)}
         </div>
