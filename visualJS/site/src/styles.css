@@ -959,6 +959,62 @@ html,
   color: var(--ui);
 }
 
+/* значок перед подписью: что это за место (стек, куча, объект…) */
+.ico {
+  display: inline-block;
+  margin-right: 0.15em;
+  font-size: 1.25em;
+  letter-spacing: 0;
+  line-height: 1;
+  vertical-align: -0.1em;
+}
+
+/* стек и куча — два отдельных ящика оперативной памяти: всё, что лежит в куче, — внутри её рамки */
+.region {
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.region-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+
+.region-sub {
+  margin-left: auto;
+  color: var(--dim);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: none;
+}
+
+.region-stack {
+  border-color: rgba(74, 136, 199, 0.6);
+  background: rgba(74, 136, 199, 0.07);
+}
+
+.region-stack > .region-title {
+  color: #6d9fd2;
+}
+
+.region-heap {
+  border-color: rgba(152, 118, 170, 0.7);
+  background: rgba(152, 118, 170, 0.09);
+}
+
+.region-heap > .region-title {
+  color: #b48ec8;
+}
+
+/* предметы в куче лежат на её дне — тёмные, чтобы было видно рамку кучи вокруг */
+.region-heap > .scope-global,
+.region-heap > .obj {
+  background: var(--panel);
+}
+
 /* запись стека: в ней области вызова и блока */
 .stack-frame {
   display: flex;

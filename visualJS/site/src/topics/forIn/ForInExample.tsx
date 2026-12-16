@@ -830,12 +830,13 @@ export function ForInExample({ config }: { config: ForInConfig }) {
           <aside className="side">
             <section className="place">
               <Hover as="h3" className="label place-title" doc={RAM_DOC}>
-                Оперативная память вкладки
+                <span className="ico">⚡</span> Оперативная память вкладки
               </Hover>
 
-              <section className="stack">
-                <Hover as="h4" className="label" doc={STACK_DOC}>
-                  Стек вызовов
+              <section className="stack region region-stack">
+                <Hover as="h4" className="label region-title" doc={STACK_DOC}>
+                  <span className="ico">📚</span> Стек вызовов
+                  <span className="region-sub">записи вызовов</span>
                 </Hover>
                 {task === 'call' && (
                   <div className="stack-frame stack-top" ref={anchor('scope:call')}>
@@ -859,13 +860,14 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                 )}
               </section>
 
-              <section className="mem">
-              <Hover as="h4" className="label" doc={HEAP_DOC}>
-                Куча
+              <section className="mem region region-heap">
+              <Hover as="h4" className="label region-title" doc={HEAP_DOC}>
+                <span className="ico">🗃️</span> Куча
+                <span className="region-sub">всё внутри — объекты</span>
               </Hover>
               <div className="scope scope-global" ref={anchor('scope:global')}>
                 <Hover as="h4" className="label" doc={GLOBAL_DOC}>
-                  Глобальная область
+                  <span className="ico">🌐</span> Глобальная область
                   <Found name={obj} found={lookup?.global} />
                 </Hover>
                 <Cell
@@ -873,7 +875,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                   entity={obj}
                   name={obj}
                   kind="const"
-                  value="→ @1"
+                  value="🔗 @1"
                   hint={HINT.memObj}
                   selected={S(obj)}
                   live
@@ -884,7 +886,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                   entity={fn}
                   name={fn}
                   kind="const"
-                  value="→ @2"
+                  value="🔗 @2"
                   active={task === 'call' && !loop?.closing}
                   hint={task === 'call' ? stopping(HINT.memFn) : HINT.memFn}
                   live
@@ -894,7 +896,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
               </div>
               <div className="obj" ref={anchor('heap:1')}>
                 <Hover as="h4" className="label heap-head" doc={HINT.objHeading}>
-                  <span className="heap-id">@1</span> Object · на него ссылается {obj}
+                  <span className="ico">📦</span> <span className="heap-id">@1</span> Object · на него ссылается {obj}
                 </Hover>
                 {order.map((name) => {
                   const entity = `prop:${name}`;
@@ -917,7 +919,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
               </div>
               <div className="obj heap-fn">
                 <Hover as="h4" className="label heap-head" doc={HINT.fnHeap}>
-                  <span className="heap-id">@2</span> Function · на неё ссылается {fn}
+                  <span className="ico">⚙️</span> <span className="heap-id">@2</span> Function · на неё ссылается {fn}
                 </Hover>
                 <code className="heap-code">() =&gt; {'{ … }'}</code>
                 <Hover as="p" className="scope-note" doc={HINT.fnHeap}>

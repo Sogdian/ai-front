@@ -66,10 +66,10 @@ export function LocalStoragePanel() {
   return (
     <section className="place">
       <Hover as="h3" className="label place-title" doc={DISK_DOC}>
-        Диск · профиль браузера
+        <span className="ico">💾</span> Диск · профиль браузера
       </Hover>
       <Hover as="h4" className="label" doc={STORAGE_DOC}>
-        localStorage
+        <span className="ico">🔑</span> localStorage
       </Hover>
       <div className="storage">
         {keys.length === 0 && <p className="scope-note">пусто</p>}
