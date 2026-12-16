@@ -124,6 +124,14 @@ html,
   text-transform: uppercase;
 }
 
+/* названия раздела выделяются, как текст; тянуть холст — за фон вокруг них */
+.zone-title,
+.zone-sub {
+  width: fit-content;
+  cursor: text;
+  user-select: text;
+}
+
 .zone-sub {
   margin: 4px 0 0;
   color: var(--dim);
