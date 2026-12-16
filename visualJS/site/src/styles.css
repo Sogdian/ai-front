@@ -89,14 +89,7 @@ html,
   cursor: grabbing;
 }
 
-/* мир — шар; поворот и масштаб ставит World (transform у .sphere), глубину даёт perspective у .globe */
-.globe {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-/* звёздное небо за шаром (рисует Starfield) */
+/* звёздное небо за холстом (рисует Starfield) */
 .starfield {
   position: absolute;
   inset: 0;
@@ -105,57 +98,31 @@ html,
   pointer-events: none;
 }
 
-/* чёрная дыра в середине шара: только тень, без свечения; размер --bh-s и сдвиг ставит World */
-.bh {
-  --bh-s: 300px;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--bh-s);
-  height: var(--bh-s);
-  margin: calc(var(--bh-s) / -2) 0 0 calc(var(--bh-s) / -2);
-  border-radius: 50%;
-  background: #000;
-  pointer-events: none;
-}
-
-.sphere {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform-style: preserve-3d;
-}
-
-/* плитка на шаре: касается поверхности в своей точке (transform ставит World) */
-.sphere > .card {
+/* холст, как в Figma: гладкий, без сетки; сдвиг и масштаб ставит World (transform) */
+.camera {
   position: absolute;
   left: 0;
   top: 0;
+  transform-origin: 0 0;
+}
+
+.plane {
+  display: flex;
+  align-items: flex-start;
+  gap: 48px;
   width: max-content;
-  transform-origin: 0 0;
-  backface-visibility: hidden;
-  /* тёмное стекло под подписями: текст читается и на фоне светящегося диска */
-  padding: 6px 10px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 8px;
-  background: rgba(6, 7, 14, 0.74);
 }
 
-.sphere > .card-item {
-  width: 300px;
+/* раздел учебника — область на полу */
+.zone {
+  padding: 14px 20px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: rgba(74, 136, 199, 0.025);
 }
 
-/* раскрытый пример — в окне перед тобой; его плитка остаётся на шаре невидимой, окно держится за неё */
-.card-item-on {
-  visibility: hidden;
-}
-
-/* окно раскрытого примера: ровно, лицом к тебе, у своей плитки (transform ставит World) */
-.world > .open-win {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: 0 0;
+.zone-head {
+  margin-bottom: 12px;
 }
 
 .zone-title {
@@ -184,6 +151,11 @@ html,
   text-transform: uppercase;
 }
 
+.zone-topics {
+  display: flex;
+  gap: 40px;
+}
+
 .topic-title {
   margin: 0 0 8px;
   color: var(--name);
@@ -194,6 +166,11 @@ html,
 
 .topic-title-on {
   cursor: pointer;
+}
+
+.topic-items {
+  display: flex;
+  gap: 24px;
 }
 
 /* предмет: пример — объёмная плита (свёрнутый — плитка с первой строкой кода) */

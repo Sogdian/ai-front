@@ -1,12 +1,10 @@
 import { useEffect, useRef } from 'react';
 
-// Звёздное небо за шаром: звёзды и туманности лежат на далёкой небесной сфере. Когда шар вращают, небо
-// поворачивается медленнее, когда мир двигают — сдвигается чуть-чуть: так видно глубину. Звёзды мерцают.
+// Звёздное небо за холстом: звёзды и туманности лежат на далёкой небесной сфере. Когда холст двигают, небо
+// сдвигается чуть-чуть: так видно глубину. Звёзды мерцают.
 
 const DEG = Math.PI / 180;
-/** Во сколько раз небо поворачивается медленнее шара. */
-const SKY_TURN = 0.3;
-/** Какую долю сдвига мира проходит небо. */
+/** Какую долю сдвига холста проходит небо. */
 const SKY_PAN = 0.08;
 
 interface Star {
@@ -98,7 +96,7 @@ function makeSky() {
 
 const sky = makeSky();
 
-export function Starfield({ getTurn }: { getTurn: () => { x: number; y: number; rx: number; ry: number } }) {
+export function Starfield({ getPan }: { getPan: () => { x: number; y: number } }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -123,19 +121,7 @@ export function Starfield({ getTurn }: { getTurn: () => { x: number; y: number; 
     let frame = 0;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
-      const { x: panX, y: panY, rx, ry } = getTurn();
-      const ax = rx * SKY_TURN * DEG;
-      const ay = ry * SKY_TURN * DEG;
-      const sx = Math.sin(ax);
-      const cxr = Math.cos(ax);
-      const sy = Math.sin(ay);
-      const cyr = Math.cos(ay);
-      // Поворот, как у шара: rotateX(ax) rotateY(ay).
-      const turn = (x: number, y: number, z: number): [number, number, number] => {
-        const x1 = x * cyr + z * sy;
-        const z1 = -x * sy + z * cyr;
-        return [x1, y * cxr - z1 * sx, y * sx + z1 * cxr];
-      };
+      const { x: panX, y: panY } = getPan();
       const f = Math.max(w, h) * 0.5;
       const cx = w / 2 + panX * SKY_PAN;
       const cy = h / 2 + panY * SKY_PAN;
@@ -146,7 +132,7 @@ export function Starfield({ getTurn }: { getTurn: () => { x: number; y: number; 
       ctx.globalCompositeOperation = 'lighter';
 
       for (const g of sky.glows) {
-        const [x, y, z] = turn(g.x, g.y, g.z);
+        const { x, y, z } = g;
         if (z < 0.1) continue;
         const px = cx + (f * x) / z;
         const py = cy + (f * y) / z;
@@ -161,7 +147,7 @@ export function Starfield({ getTurn }: { getTurn: () => { x: number; y: number; 
       }
 
       for (const s of sky.stars) {
-        const [x, y, z] = turn(s.x, s.y, s.z);
+        const { x, y, z } = s;
         if (z < 0.05) continue;
         const px = cx + (f * x) / z;
         const py = cy + (f * y) / z;
@@ -194,7 +180,7 @@ export function Starfield({ getTurn }: { getTurn: () => { x: number; y: number; 
       cancelAnimationFrame(frame);
       resizer.disconnect();
     };
-    // getTurn читает камеру через ref.
+    // getPan читает камеру через ref.
   }, []);
 
   return <canvas className="starfield" ref={ref} />;
