@@ -61,6 +61,26 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && t.closest('input, textarea') !== null;
 
+/** То, что нажимается, и код: у них свой курсор и свои действия, это не «текстовое поле». */
+const ACTIVE = 'button, input, select, .code, .item-tile, .frame-grip, [data-id]:not(.topic-title)';
+
+/** Указатель над буквами текста, а не над пустым местом рядом с ними. */
+function overLetters(x: number, y: number): boolean {
+  const caret = document.caretRangeFromPoint?.(x, y);
+  const node = caret?.startContainer;
+  if (!node || node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) return false;
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  for (const r of range.getClientRects()) {
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return true;
+  }
+  return false;
+}
+
+/** Текстовое поле под указателем: там обычный курсор, текст выделяется и копируется, холст не тянется. */
+const isTextAt = (target: EventTarget | null, x: number, y: number) =>
+  target instanceof Element && !target.closest(ACTIVE) && overLetters(x, y);
+
 /** Строка кода свёрнутого предмета: слова раскрашены, как в коде. */
 function CodeHead({ code }: { code: string }) {
   const parts = code.match(/"[^"]*"|\b(?:const|let|function)\b|[A-Za-z_$][\w$]*|\s+|[^\sA-Za-z_$"]+/g) ?? [code];
@@ -111,6 +131,8 @@ export function World() {
   const anchor = useRef<{ id: string; left: number; top: number } | null>(null);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
+  /** Где нажали кнопку мыши: клик без движения — это клик, с движением — выделение текста. */
+  const pressAt = useRef({ x: 0, y: 0 });
   const glide = useRef(0);
   const notify = useRef(0);
   const saveTimer = useRef(0);
@@ -365,10 +387,15 @@ export function World() {
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    pressAt.current = { x: e.clientX, y: e.clientY };
     const target = e.target instanceof Element ? e.target : null;
-    // Названия раздела — выделение текста. В раскрытом примере тянуть можно за всё, что не нажимается (data-id)
-    // и не код: код выделяется как текст.
-    if (target?.closest('button, input, .zone-title, .zone-sub')) return;
+    // Над буквами текста — выделение, а не перемещение. В раскрытом примере тянуть можно за всё, что не нажимается
+    // (data-id) и не код: код выделяется как текст.
+    if (isTextAt(e.target, e.clientX, e.clientY)) {
+      worldRef.current?.classList.add('world-text');
+      return;
+    }
+    if (target?.closest('button, input, select')) return;
     if (target?.closest('.item-on') && target.closest('[data-id], .code')) return;
     stopGlide();
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, camX: cam.current.x, camY: cam.current.y, moved: false };
@@ -377,7 +404,13 @@ export function World() {
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     const world = worldRef.current;
-    if (!d || !world) return;
+    if (!world) return;
+    // Без перетаскивания: над текстом курсор обычный, над пустым местом — ладонь. Пока кнопка нажата (идёт
+    // выделение текста), не переключать: иначе выделение оборвётся на пустом месте.
+    if (!d) {
+      if (e.buttons === 0) world.classList.toggle('world-text', isTextAt(e.target, e.clientX, e.clientY));
+      return;
+    }
     if (!d.moved) {
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
       d.moved = true;
@@ -446,6 +479,7 @@ export function World() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onPointerLeave={() => worldRef.current?.classList.remove('world-text')}
       onClickCapture={(e) => {
         // Это был конец перетаскивания, а не клик.
         if (!suppressClick.current) return;
@@ -471,8 +505,10 @@ export function World() {
                         className={cx('topic-title', openHere.length > 0 && 'topic-title-on')}
                         data-id={`topic:${t.title}`}
                         title={openHere.length > 0 ? 'Нажми: свернуть примеры темы' : undefined}
-                        onClick={() => {
-                          if (!suppressClick.current) closeItems(openHere);
+                        onClick={(e) => {
+                          // Вёл мышью по названию — выделял текст, это не клик «свернуть».
+                          const moved = Math.hypot(e.clientX - pressAt.current.x, e.clientY - pressAt.current.y) > 4;
+                          if (!suppressClick.current && !moved) closeItems(openHere);
                         }}
                       >
                         {t.title}

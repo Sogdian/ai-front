@@ -225,14 +225,6 @@ html,
   text-transform: uppercase;
 }
 
-/* названия раздела выделяются, как текст; тянуть холст — за фон вокруг них */
-.zone-title,
-.zone-sub {
-  width: fit-content;
-  cursor: text;
-  user-select: text;
-}
-
 .zone-sub {
   margin: 4px 0 0;
   color: var(--dim);
@@ -1619,4 +1611,12 @@ html,
   from {
     opacity: 0;
   }
+}
+
+/* над буквами текста (названия, подписи, консоль, память): обычный курсор, текст выделяется и копируется;
+   класс ставит World по указателю */
+.world.world-text,
+.world.world-text * {
+  cursor: text;
+  user-select: text;
 }
