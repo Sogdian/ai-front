@@ -222,6 +222,21 @@ html,
   max-width: none;
 }
 
+/* раскрытый пример: за пустые места, подписи и консоль тянут холст, как за фон; код выделяется как текст */
+.item-on {
+  cursor: grab;
+  user-select: none;
+}
+
+.item-on .code {
+  cursor: auto;
+  user-select: text;
+}
+
+.world-drag .item-on {
+  cursor: grabbing;
+}
+
 /* «пауза» и «стоп» над окном раскрытого примера: крупнее остальных и цветные, как Run и Stop в WebStorm */
 .run-controls {
   display: flex;
@@ -721,16 +736,6 @@ html,
   font-family: var(--mono);
   font-size: var(--code-size, 14px);
   line-height: var(--code-lh, 1.5);
-}
-
-/* за консоль тянут холст, как за фон */
-.item .console {
-  cursor: grab;
-  user-select: none;
-}
-
-.world-drag .console {
-  cursor: grabbing;
 }
 
 .console .label {

@@ -356,9 +356,10 @@ export function World() {
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const target = e.target instanceof Element ? e.target : null;
-    // Внутри раскрытого примера — работа с ним, а не перемещение; за консоль тянуть можно. Названия раздела — выделение текста.
+    // Названия раздела — выделение текста. В раскрытом примере тянуть можно за всё, что не нажимается (data-id)
+    // и не код: код выделяется как текст.
     if (target?.closest('button, input, .zone-title, .zone-sub')) return;
-    if (target?.closest('.item-on') && !target.closest('.console')) return;
+    if (target?.closest('.item-on') && target.closest('[data-id], .code')) return;
     stopGlide();
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, camX: cam.current.x, camY: cam.current.y, moved: false };
   };
