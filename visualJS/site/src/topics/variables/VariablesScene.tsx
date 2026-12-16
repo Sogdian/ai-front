@@ -34,9 +34,10 @@ const NAME = 'Аня';
 const START_COUNT = 3;
 const greet = (who: string, times: number) => `Привет, ${who}` + '!'.repeat(times);
 
-const NAME_COLOR = '#9876aa';
-const ERR_COLOR = '#ff6b68';
-const VALUE_COLOR = '#6a8759';
+// Цвета темы: меняются вместе с ней.
+const NAME_COLOR = 'var(--name)';
+const ERR_COLOR = 'var(--err)';
+const VALUE_COLOR = 'var(--value)';
 
 /** Слова кода одной сущности и её ячейка в памяти: по ним рисуются связи. */
 const ENTITIES: Record<string, { tokens: string[]; cell: string }> = {

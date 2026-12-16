@@ -4,6 +4,7 @@ import { Icon } from './kit/icons';
 import { shake } from './kit/motion';
 import { setSoundEnabled } from './kit/sfx';
 import { SettingField } from './kit/SettingField';
+import { getTheme, setTheme, THEMES, type ThemeId } from './kit/theme';
 import { getLevel, LEVEL_MAX, LEVEL_MIN, levelText, parseLevel, setLevel } from './kit/speed';
 import {
   getCodeSize,
@@ -37,6 +38,7 @@ export function App() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [codeSize, setCodeSizeState] = useState(getCodeSize);
   const [lineHeight, setLineHeightState] = useState(getLineHeight);
+  const [theme, setThemeState] = useState<ThemeId>(getTheme);
 
   const applyLevel = (v: number) => {
     setLevel(v);
@@ -140,6 +142,26 @@ export function App() {
             <Icon name="plus" />
           </button>
         </div>
+        <label className="speed" title="Тема оформления: цвета кода, памяти и холста">
+          Тема
+          <select
+            data-id="input:theme"
+            className="theme-select"
+            value={theme}
+            onChange={(e) => {
+              const next = THEMES.find((t) => t.id === e.target.value)?.id;
+              if (!next) return;
+              setTheme(next);
+              setThemeState(next);
+            }}
+          >
+            {THEMES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           data-id="btn:sound"
           className={cx('chip icon-btn', sound && 'chip-on')}

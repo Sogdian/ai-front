@@ -57,8 +57,11 @@ export function vibrate(el: HTMLElement | undefined, amp = 1.8, duration = 340):
 }
 
 /** Вспышка цветом и свечением. */
-export function flash(el: HTMLElement | undefined, color: string, duration = 600): void {
+export function flash(el: HTMLElement | undefined, colorOrVar: string, duration = 600): void {
   if (!el) return;
+  // var(--name) → цвет текущей темы: в кадрах анимации переменные не везде раскрываются.
+  const m = /^var\((--[\w-]+)\)$/.exec(colorOrVar);
+  const color = m ? getComputedStyle(el).getPropertyValue(m[1]).trim() || colorOrVar : colorOrVar;
   el.animate(
     [
       { color, filter: `drop-shadow(0 0 0 ${color})` },

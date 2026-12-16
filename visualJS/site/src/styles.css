@@ -1,24 +1,124 @@
-/* Вид: тема Darcula, как в WebStorm. Мелкие подписи капслоком.
-   Цвет несёт смысл: имена фиолетовые, значения зелёные, выполнение синее (как строка отладчика), ошибка красная. */
-:root {
-  /* Darcula (тёмная тема WebStorm) */
+/* Вид: темы IDE, мелкие подписи капслоком. Все цвета — переменные: Darcula по умолчанию, светлые — по атрибуту
+   data-theme на <html> (kit/theme.ts). В каждой теме цвет несёт смысл: имена фиолетовые, значения зелёные,
+   выполнение синее (как строка отладчика), ошибка красная. */
+:root,
+:root[data-theme='darcula'] {
+  color-scheme: dark;
   --bg: #313335;
   --panel: #2b2b2b;
+  --world: #000;
   --line: #515151;
   --line-soft: rgba(81, 81, 81, 0.6);
   --line-bright: #4a88c7;
   --accent: #4a88c7;
+  --accent-rgb: 74, 136, 199;
+  --accent-bright: #6d9fd2;
   --name: #9876aa;
+  --name-rgb: 152, 118, 170;
+  --name-bright: #b89bc8;
   --value: #6a8759;
+  --value-rgb: 106, 135, 89;
+  --value-bright: #8aaa77;
   --run: #4a88c7;
   --kw: #cc7832;
   --err: #ff6b68;
+  --err-rgb: 255, 107, 104;
+  --hl: #ffc66d;
+  --hl-rgb: 255, 198, 109;
   --text: #a9b7c6;
+  --heading: #cccccc;
   --ui: #bbbbbb;
+  --ui-hover: #fff;
   --dim: #808080;
+  --gutter: #606366;
+  --field-rgb: 43, 43, 43;
+  --popup-rgb: 60, 63, 65;
+  --arm: #8c9094;
+  --arm-joint: #4e5254;
+  --slab-hi: #272727;
+  --slab-lo: #1c1c1c;
+  --slab-shadow: rgba(0, 0, 0, 0.75);
   --mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
   --sans: 'Segoe UI', system-ui, sans-serif;
   --topbar: 40px;
+}
+
+/* Светлая: как светлая тема IDE — белые окна на светло-сером холсте */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --panel: #ffffff;
+  --world: #eceef2;
+  --line: #c9ccd6;
+  --line-soft: rgba(201, 204, 214, 0.7);
+  --line-bright: #3574f0;
+  --accent: #3574f0;
+  --accent-rgb: 53, 116, 240;
+  --accent-bright: #2a5fc9;
+  --name: #871094;
+  --name-rgb: 135, 16, 148;
+  --name-bright: #9b3aa8;
+  --value: #067d17;
+  --value-rgb: 6, 125, 23;
+  --value-bright: #2f9a3a;
+  --run: #3574f0;
+  --kw: #0033b3;
+  --err: #e5484d;
+  --err-rgb: 229, 72, 77;
+  --hl: #a86f00;
+  --hl-rgb: 168, 111, 0;
+  --text: #1e1f22;
+  --heading: #1e1f22;
+  --ui: #494b57;
+  --ui-hover: #000;
+  --dim: #7a7e85;
+  --gutter: #aeb3c2;
+  --field-rgb: 247, 248, 250;
+  --popup-rgb: 255, 255, 255;
+  --arm: #8c9094;
+  --arm-joint: #dfe1e5;
+  --slab-hi: #d9dce3;
+  --slab-lo: #c3c7d0;
+  --slab-shadow: rgba(40, 50, 70, 0.18);
+}
+
+/* Песочная: тёплая светлая палитра Solarized Light */
+:root[data-theme='sand'] {
+  color-scheme: light;
+  --bg: #eee8d5;
+  --panel: #fdf6e3;
+  --world: #e6dfc8;
+  --line: #d3cbb7;
+  --line-soft: rgba(211, 203, 183, 0.7);
+  --line-bright: #268bd2;
+  --accent: #268bd2;
+  --accent-rgb: 38, 139, 210;
+  --accent-bright: #1f6fa8;
+  --name: #6c71c4;
+  --name-rgb: 108, 113, 196;
+  --name-bright: #585cb0;
+  --value: #859900;
+  --value-rgb: 133, 153, 0;
+  --value-bright: #6f8000;
+  --run: #268bd2;
+  --kw: #cb4b16;
+  --err: #dc322f;
+  --err-rgb: 220, 50, 47;
+  --hl: #b58900;
+  --hl-rgb: 181, 137, 0;
+  --text: #586e75;
+  --heading: #073642;
+  --ui: #586e75;
+  --ui-hover: #002b36;
+  --dim: #93a1a1;
+  --gutter: #b9b4a2;
+  --field-rgb: 238, 232, 213;
+  --popup-rgb: 253, 246, 227;
+  --arm: #93a1a1;
+  --arm-joint: #eee8d5;
+  --slab-hi: #ddd5bf;
+  --slab-lo: #cbc2aa;
+  --slab-shadow: rgba(88, 110, 117, 0.22);
 }
 
 * {
@@ -80,7 +180,7 @@ html,
   min-height: 0;
   overflow: hidden;
   border-top: 1px solid var(--line-soft);
-  background: #000;
+  background: var(--world);
   cursor: grab;
   user-select: none;
 }
@@ -109,7 +209,7 @@ html,
   padding: 14px 20px 20px;
   border: 1px dashed var(--line);
   border-radius: 12px;
-  background: rgba(74, 136, 199, 0.025);
+  background: rgba(var(--accent-rgb), 0.025);
 }
 
 .zone-head {
@@ -118,7 +218,7 @@ html,
 
 .zone-title {
   margin: 0;
-  color: #cccccc;
+  color: var(--heading);
   font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -176,19 +276,19 @@ html,
   border-radius: 5px;
   /* толщина плиты вниз-вправо и тень на полу */
   box-shadow:
-    1px 1px 0 #272727,
-    2px 2px 0 #262626,
-    3px 3px 0 #252525,
-    4px 4px 0 #242424,
-    5px 5px 0 #232323,
-    6px 6px 0 #222222,
-    7px 7px 0 #212121,
-    8px 8px 0 #202020,
-    9px 9px 0 #1f1f1f,
-    10px 10px 0 #1e1e1e,
-    11px 11px 0 #1d1d1d,
-    12px 12px 0 #1c1c1c,
-    40px 46px 60px rgba(0, 0, 0, 0.75);
+    1px 1px 0 color-mix(in srgb, var(--slab-lo) 0%, var(--slab-hi)),
+    2px 2px 0 color-mix(in srgb, var(--slab-lo) 9%, var(--slab-hi)),
+    3px 3px 0 color-mix(in srgb, var(--slab-lo) 18%, var(--slab-hi)),
+    4px 4px 0 color-mix(in srgb, var(--slab-lo) 27%, var(--slab-hi)),
+    5px 5px 0 color-mix(in srgb, var(--slab-lo) 36%, var(--slab-hi)),
+    6px 6px 0 color-mix(in srgb, var(--slab-lo) 45%, var(--slab-hi)),
+    7px 7px 0 color-mix(in srgb, var(--slab-lo) 55%, var(--slab-hi)),
+    8px 8px 0 color-mix(in srgb, var(--slab-lo) 64%, var(--slab-hi)),
+    9px 9px 0 color-mix(in srgb, var(--slab-lo) 73%, var(--slab-hi)),
+    10px 10px 0 color-mix(in srgb, var(--slab-lo) 82%, var(--slab-hi)),
+    11px 11px 0 color-mix(in srgb, var(--slab-lo) 91%, var(--slab-hi)),
+    12px 12px 0 color-mix(in srgb, var(--slab-lo) 100%, var(--slab-hi)),
+    40px 46px 60px var(--slab-shadow);
 }
 
 /* окно раскрытого примера — по размеру содержимого: код виден целиком, без полос прокрутки */
@@ -318,7 +418,7 @@ html,
 
 .item-tile:hover {
   border-color: var(--line-bright);
-  box-shadow: 0 0 30px rgba(74, 136, 199, 0.25);
+  box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.25);
 }
 
 .tile-code {
@@ -343,7 +443,7 @@ html,
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.3em;
-  color: #cccccc;
+  color: var(--heading);
   white-space: nowrap;
 }
 
@@ -388,7 +488,7 @@ html,
   padding: 2px 4px;
   border: 1px solid var(--line);
   border-radius: 3px;
-  background: rgba(43, 43, 43, 0.8);
+  background: rgba(var(--field-rgb), 0.8);
   color: var(--value);
   font-family: var(--mono);
   font-size: 13px;
@@ -396,13 +496,29 @@ html,
   outline: none;
 }
 
+.theme-select {
+  padding: 2px 4px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgba(var(--field-rgb), 0.8);
+  color: var(--ui);
+  font: inherit;
+  letter-spacing: 0.06em;
+  outline: none;
+  cursor: pointer;
+}
+
+.theme-select:focus {
+  border-color: var(--line-bright);
+}
+
 .speed-input:focus {
   border-color: var(--line-bright);
-  box-shadow: 0 0 8px rgba(74, 136, 199, 0.25);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.25);
 }
 
 .chip:hover {
-  color: #fff;
+  color: var(--ui-hover);
 }
 
 /* кнопка сейчас не работает: курсор «нельзя» */
@@ -411,11 +527,11 @@ html,
 }
 
 .chip-on {
-  color: #fff;
+  color: var(--ui-hover);
   border-color: var(--line-bright);
   box-shadow:
-    inset 0 0 12px rgba(74, 136, 199, 0.22),
-    0 0 8px rgba(74, 136, 199, 0.15);
+    inset 0 0 12px rgba(var(--accent-rgb), 0.22),
+    0 0 8px rgba(var(--accent-rgb), 0.15);
 }
 
 .label {
@@ -444,8 +560,8 @@ html,
   border-radius: 4px;
   background: var(--panel);
   box-shadow:
-    0 0 0 1px rgba(74, 136, 199, 0.05),
-    inset 0 0 80px rgba(74, 136, 199, 0.04);
+    0 0 0 1px rgba(var(--accent-rgb), 0.05),
+    inset 0 0 80px rgba(var(--accent-rgb), 0.04);
 }
 
 .toolbar {
@@ -514,14 +630,14 @@ html,
 
 .line-on {
   border-left-color: var(--run);
-  background: linear-gradient(90deg, rgba(74, 136, 199, 0.13), rgba(74, 136, 199, 0.03) 55%, transparent 80%);
-  box-shadow: -6px 0 14px -6px rgba(74, 136, 199, 0.7);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.13), rgba(var(--accent-rgb), 0.03) 55%, transparent 80%);
+  box-shadow: -6px 0 14px -6px rgba(var(--accent-rgb), 0.7);
 }
 
 .ln {
   flex: none;
   width: 2.8em;
-  color: #606366;
+  color: var(--gutter);
   font-size: 0.85em;
   user-select: none;
 }
@@ -545,11 +661,11 @@ html,
 }
 
 .t-punc {
-  color: #a9b7c6;
+  color: var(--text);
 }
 
 .t-builtin {
-  color: #ffc66d;
+  color: var(--hl);
 }
 
 .t-val {
@@ -557,8 +673,8 @@ html,
   padding: 0 0.3em;
   border-radius: 0.3em;
   color: var(--value);
-  background: rgba(106, 135, 89, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(106, 135, 89, 0.28);
+  background: rgba(var(--value-rgb), 0.08);
+  box-shadow: inset 0 0 0 1px rgba(var(--value-rgb), 0.28);
 }
 
 .t-val-plain {
@@ -592,7 +708,7 @@ html,
 }
 
 .t-name.tok-lit {
-  color: #b89bc8;
+  color: var(--name-bright);
 }
 
 .tok-wait {
@@ -602,10 +718,10 @@ html,
 /* выделенная переменная: все её слова в коде в рамке */
 .tok-sel {
   border-radius: 4px;
-  background: rgba(152, 118, 170, 0.14);
+  background: rgba(var(--name-rgb), 0.14);
   outline: 1px solid var(--name);
   outline-offset: 2px;
-  box-shadow: 0 0 14px rgba(152, 118, 170, 0.45);
+  box-shadow: 0 0 14px rgba(var(--name-rgb), 0.45);
 }
 
 /* имя функции, пока идёт вызов: пульсирует, нажатие остановит */
@@ -624,8 +740,8 @@ html,
 
 .resist {
   box-shadow:
-    inset 0 0 0 1px rgba(106, 135, 89, 0.28),
-    0 0 calc(var(--strain) * 24px) rgba(255, 107, 104, var(--strain));
+    inset 0 0 0 1px rgba(var(--value-rgb), 0.28),
+    0 0 calc(var(--strain) * 24px) rgba(var(--err-rgb), var(--strain));
 }
 
 .const-kw {
@@ -670,7 +786,7 @@ html,
 .scrubbing {
   box-shadow:
     inset 0 0 0 1px var(--value),
-    0 0 16px rgba(106, 135, 89, 0.45);
+    0 0 16px rgba(var(--value-rgb), 0.45);
 }
 
 .drop-in {
@@ -697,10 +813,10 @@ html,
 .tag {
   margin-left: 1.2em;
   padding: 0 0.6em;
-  border: 1px solid rgba(106, 135, 89, 0.42);
+  border: 1px solid rgba(var(--value-rgb), 0.42);
   border-radius: 999px;
-  background: rgba(106, 135, 89, 0.07);
-  box-shadow: 0 0 12px rgba(106, 135, 89, 0.12);
+  background: rgba(var(--value-rgb), 0.07);
+  box-shadow: 0 0 12px rgba(var(--value-rgb), 0.12);
   color: var(--value);
   font-size: 0.8em;
   line-height: 1.4;
@@ -709,16 +825,16 @@ html,
 }
 
 .tag-name {
-  border-color: rgba(152, 118, 170, 0.42);
-  background: rgba(152, 118, 170, 0.07);
-  box-shadow: 0 0 12px rgba(152, 118, 170, 0.12);
+  border-color: rgba(var(--name-rgb), 0.42);
+  background: rgba(var(--name-rgb), 0.07);
+  box-shadow: 0 0 12px rgba(var(--name-rgb), 0.12);
   color: var(--name);
 }
 
 .tag-note {
-  border-color: rgba(74, 136, 199, 0.42);
-  background: rgba(74, 136, 199, 0.06);
-  box-shadow: 0 0 12px rgba(74, 136, 199, 0.12);
+  border-color: rgba(var(--accent-rgb), 0.42);
+  background: rgba(var(--accent-rgb), 0.06);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.12);
   color: var(--run);
   font-family: var(--sans);
   font-size: 0.75em;
@@ -749,12 +865,12 @@ html,
 }
 
 .cl-out {
-  color: #cccccc;
+  color: var(--heading);
 }
 
 .cl-err {
   border-left-color: var(--err);
-  background: rgba(255, 107, 104, 0.07);
+  background: rgba(var(--err-rgb), 0.07);
   color: var(--err);
 }
 
@@ -768,7 +884,7 @@ html,
 
 .pfx {
   margin-right: 10px;
-  color: #606366;
+  color: var(--gutter);
 }
 
 .cl-err .pfx {
@@ -814,13 +930,13 @@ html,
   font-family: var(--mono);
   font-size: calc(var(--code-size, 14px) * 1.6);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 12px rgba(106, 135, 89, 0.5);
+  text-shadow: 0 0 12px rgba(var(--value-rgb), 0.5);
   animation: popIn 0.3s both;
 }
 
 .meter-danger .meter-num {
   color: var(--err);
-  text-shadow: 0 0 12px rgba(255, 107, 104, 0.6);
+  text-shadow: 0 0 12px rgba(var(--err-rgb), 0.6);
 }
 
 .mem {
@@ -834,12 +950,12 @@ html,
   align-items: center;
   gap: 0.6em;
   padding: 0.3em 0.7em;
-  border: 1px solid rgba(152, 118, 170, 0.42);
+  border: 1px solid rgba(var(--name-rgb), 0.42);
   border-radius: 6px;
-  background: rgba(43, 43, 43, 0.6);
+  background: rgba(var(--field-rgb), 0.6);
   box-shadow:
-    0 0 10px rgba(152, 118, 170, 0.1),
-    inset 0 0 16px rgba(152, 118, 170, 0.05);
+    0 0 10px rgba(var(--name-rgb), 0.1),
+    inset 0 0 16px rgba(var(--name-rgb), 0.05);
   font-family: var(--mono);
   font-size: var(--code-size, 14px);
   transition:
@@ -855,15 +971,15 @@ html,
 .cell-click:hover {
   border-color: var(--name);
   box-shadow:
-    0 0 16px rgba(152, 118, 170, 0.3),
-    inset 0 0 18px rgba(152, 118, 170, 0.08);
+    0 0 16px rgba(var(--name-rgb), 0.3),
+    inset 0 0 18px rgba(var(--name-rgb), 0.08);
 }
 
 .cell-fn {
-  border-color: rgba(74, 136, 199, 0.45);
+  border-color: rgba(var(--accent-rgb), 0.45);
   box-shadow:
-    0 0 10px rgba(74, 136, 199, 0.1),
-    inset 0 0 16px rgba(74, 136, 199, 0.05);
+    0 0 10px rgba(var(--accent-rgb), 0.1),
+    inset 0 0 16px rgba(var(--accent-rgb), 0.05);
 }
 
 .cell-active {
@@ -875,7 +991,7 @@ html,
   border-color: var(--name);
   box-shadow:
     0 0 0 1px var(--name),
-    0 0 18px rgba(152, 118, 170, 0.5);
+    0 0 18px rgba(var(--name-rgb), 0.5);
 }
 
 .cell-empty {
@@ -900,15 +1016,15 @@ html,
   display: inline-block;
   padding: 1px 8px;
   border-radius: 6px;
-  background: rgba(106, 135, 89, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(106, 135, 89, 0.3);
+  background: rgba(var(--value-rgb), 0.08);
+  box-shadow: inset 0 0 0 1px rgba(var(--value-rgb), 0.3);
   color: var(--value);
   animation: popIn 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 
 .val-fn {
-  background: rgba(74, 136, 199, 0.07);
-  box-shadow: inset 0 0 0 1px rgba(74, 136, 199, 0.35);
+  background: rgba(var(--accent-rgb), 0.07);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
   color: var(--run);
 }
 
@@ -924,9 +1040,9 @@ html,
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 1px dashed rgba(74, 136, 199, 0.6);
+  border: 1px dashed rgba(var(--accent-rgb), 0.6);
   border-radius: 8px;
-  background: rgba(74, 136, 199, 0.03);
+  background: rgba(var(--accent-rgb), 0.03);
   animation: scopeIn 0.35s ease-out both;
 }
 
@@ -987,21 +1103,21 @@ html,
 }
 
 .region-stack {
-  border-color: rgba(74, 136, 199, 0.6);
-  background: rgba(74, 136, 199, 0.07);
+  border-color: rgba(var(--accent-rgb), 0.6);
+  background: rgba(var(--accent-rgb), 0.07);
 }
 
 .region-stack > .region-title {
-  color: #6d9fd2;
+  color: var(--accent-bright);
 }
 
 .region-heap {
-  border-color: rgba(152, 118, 170, 0.7);
-  background: rgba(152, 118, 170, 0.09);
+  border-color: rgba(var(--name-rgb), 0.7);
+  background: rgba(var(--name-rgb), 0.09);
 }
 
 .region-heap > .region-title {
-  color: #b48ec8;
+  color: var(--name-bright);
 }
 
 /* предметы в куче лежат на её дне — тёмные, чтобы было видно рамку кучи вокруг */
@@ -1023,7 +1139,7 @@ html,
 
 .stack-frame.stack-top {
   border-color: var(--run);
-  box-shadow: 0 0 10px rgba(74, 136, 199, 0.25);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.25);
 }
 
 .stack-head {
@@ -1126,7 +1242,7 @@ html,
 .stack-top {
   border-color: var(--run);
   color: var(--run);
-  box-shadow: 0 0 10px rgba(74, 136, 199, 0.25);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.25);
 }
 
 .stack-empty {
@@ -1156,12 +1272,12 @@ html,
 
 .status-busy {
   color: var(--run);
-  text-shadow: 0 0 8px rgba(74, 136, 199, 0.6);
+  text-shadow: 0 0 8px rgba(var(--accent-rgb), 0.6);
 }
 
 .status-paused {
-  color: #ffc66d;
-  text-shadow: 0 0 8px rgba(255, 198, 109, 0.5);
+  color: var(--hl);
+  text-shadow: 0 0 8px rgba(var(--hl-rgb), 0.5);
 }
 
 /* ---------- слои поверх страницы ---------- */
@@ -1209,8 +1325,8 @@ html,
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #8aaa77;
-  box-shadow: 0 0 10px 3px rgba(106, 135, 89, 0.8);
+  background: var(--value-bright);
+  box-shadow: 0 0 10px 3px rgba(var(--value-rgb), 0.8);
   pointer-events: none;
 }
 
@@ -1222,8 +1338,8 @@ html,
   padding: 0.1em 0.5em;
   border: 1px solid var(--value);
   border-radius: 0.4em;
-  background: rgba(60, 63, 65, 0.95);
-  box-shadow: 0 0 18px rgba(106, 135, 89, 0.6);
+  background: rgba(var(--popup-rgb), 0.95);
+  box-shadow: 0 0 18px rgba(var(--value-rgb), 0.6);
   color: var(--value);
   font-family: var(--mono);
   font-size: var(--code-size, 14px);
@@ -1238,8 +1354,8 @@ html,
   padding: 6px 10px;
   border: 1px solid var(--line-bright);
   border-radius: 3px;
-  background: rgba(60, 63, 65, 0.94);
-  box-shadow: 0 0 14px rgba(74, 136, 199, 0.2);
+  background: rgba(var(--popup-rgb), 0.94);
+  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.2);
   max-width: 420px;
   color: var(--ui);
   font-size: 12.5px;
@@ -1275,14 +1391,14 @@ html,
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 1px dashed rgba(152, 118, 170, 0.55);
+  border: 1px dashed rgba(var(--name-rgb), 0.55);
   border-radius: 8px;
-  background: rgba(152, 118, 170, 0.03);
+  background: rgba(var(--name-rgb), 0.03);
 }
 
 /* область, которой пока нет: пустая рамка с подписью */
 .scope-idle {
-  border-color: rgba(74, 136, 199, 0.3);
+  border-color: rgba(var(--accent-rgb), 0.3);
   background: none;
   animation: none;
 }
@@ -1322,8 +1438,8 @@ html,
 
 /* в ячейке лежит имя (key): синее, как все имена */
 .val-name {
-  background: rgba(152, 118, 170, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(152, 118, 170, 0.35);
+  background: rgba(var(--name-rgb), 0.08);
+  box-shadow: inset 0 0 0 1px rgba(var(--name-rgb), 0.35);
   color: var(--name);
 }
 
@@ -1339,14 +1455,14 @@ html,
 }
 
 .arm-link {
-  stroke: #8c9094;
+  stroke: var(--arm);
   stroke-width: 4;
   stroke-linecap: round;
 }
 
 .arm-joint {
-  fill: #4e5254;
-  stroke: #a9b7c6;
+  fill: var(--arm-joint);
+  stroke: var(--text);
   stroke-width: 1.5;
 }
 
@@ -1356,8 +1472,8 @@ html,
 
 .flyer-name {
   border-color: var(--name);
-  background: rgba(60, 63, 65, 0.95);
-  box-shadow: 0 0 18px rgba(152, 118, 170, 0.6);
+  background: rgba(var(--popup-rgb), 0.95);
+  box-shadow: 0 0 18px rgba(var(--name-rgb), 0.6);
   color: var(--name);
 }
 
@@ -1367,8 +1483,8 @@ html,
 }
 
 .pulse-dot.pulse-name {
-  background: #b89bc8;
-  box-shadow: 0 0 10px 3px rgba(152, 118, 170, 0.8);
+  background: var(--name-bright);
+  box-shadow: 0 0 10px 3px rgba(var(--name-rgb), 0.8);
 }
 
 /* черта между запусками в консоли */
@@ -1468,10 +1584,10 @@ html,
 @keyframes breathe {
   0%,
   100% {
-    box-shadow: 0 0 8px rgba(74, 136, 199, 0.25);
+    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.25);
   }
   50% {
-    box-shadow: 0 0 22px rgba(74, 136, 199, 0.6);
+    box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.6);
   }
 }
 

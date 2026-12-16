@@ -65,9 +65,10 @@ function engineOrder(props: ForInProp[]): string[] {
   return keys;
 }
 
-const NAME_COLOR = '#9876aa';
-const MISS_COLOR = '#808080';
-const VALUE_COLOR = '#6a8759';
+// Цвета темы: меняются вместе с ней.
+const NAME_COLOR = 'var(--name)';
+const MISS_COLOR = 'var(--dim)';
+const VALUE_COLOR = 'var(--value)';
 const CANCEL = Symbol('cancel');
 
 interface LoopState {
