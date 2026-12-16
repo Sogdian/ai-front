@@ -7,8 +7,9 @@ import { setZoom } from '../kit/zoom';
 import { allItems, zones, type Exhibit, type Topic, type Zone } from './exhibits';
 import { Starfield } from './Starfield';
 
-// Мир — шар: названия разделов, темы и предметы-примеры лежат плитками на его поверхности. Тянуть фон или колесо —
-// шар вращается и остаётся так; Ctrl + «+» / «−» и Ctrl + колесо — ближе / дальше. Клик по плитке раскрывает пример
+// Мир — шар: названия разделов, темы и предметы-примеры лежат плитками на его поверхности. Тянуть фон — двигаться,
+// как в Figma: без ограничений, перетащил — так и осталось. Колесо вращает шар (Shift — наклоняет);
+// Ctrl + «+» / «−» и Ctrl + колесо — масштаб. Клик по плитке раскрывает пример
 // ровным окном лицом к тебе: окно держится за свою плитку и едет вместе с ней. Раскрытых сколько угодно.
 // Свернуть — «← Назад» в окне или клик по названию темы. ← → — повернуть шар к соседнему предмету.
 // Вокруг — звёздное небо, в середине шара — чёрная дыра: плитки кружат вокруг неё.
@@ -28,8 +29,6 @@ const ROW_TOPIC = -110;
 const ROW_ITEM = 0;
 /** Тень чёрной дыры — такая доля радиуса шара. */
 const HOLE = 0.19;
-/** Наклон диска чёрной дыры к глазу, когда шар не наклонён (90° — ребром). */
-const DISK_TILT = 78;
 /** Наклон шара вверх-вниз — не дальше полюсов. */
 const RX_MAX = 80;
 const Z_MIN = 0.2;
@@ -38,8 +37,10 @@ const Z_MAX = 3;
 const Z_STEP = 1.25;
 const DEG = Math.PI / 180;
 
-/** Как повёрнут шар (градусы) и масштаб. */
+/** Где шар: сдвиг его середины от середины экрана (px), поворот (градусы) и масштаб. */
 interface Camera {
+  x: number;
+  y: number;
   rx: number;
   ry: number;
   z: number;
@@ -103,7 +104,9 @@ function loadCamera(): Camera | null {
       typeof v.ry === 'number' &&
       typeof v.z === 'number'
     ) {
-      return { rx: v.rx, ry: v.ry, z: v.z };
+      const x = 'x' in v && typeof v.x === 'number' ? v.x : 0;
+      const y = 'y' in v && typeof v.y === 'number' ? v.y : 0;
+      return { x, y, rx: v.rx, ry: v.ry, z: v.z };
     }
   } catch {
     // испорченная запись: шар по умолчанию
@@ -146,13 +149,14 @@ interface Drag {
   id: number;
   x: number;
   y: number;
-  rx: number;
-  ry: number;
+  camX: number;
+  camY: number;
   moved: boolean;
 }
 
 export function World() {
   const worldRef = useRef<HTMLDivElement | null>(null);
+  const globeRef = useRef<HTMLDivElement | null>(null);
   const sphereRef = useRef<HTMLDivElement | null>(null);
   const holeRef = useRef<HTMLDivElement | null>(null);
   const zoomLabel = useRef<HTMLSpanElement | null>(null);
@@ -160,7 +164,7 @@ export function World() {
   const tiles = useRef(new Map<string, HTMLDivElement>());
   /** Окна раскрытых примеров по id предмета. */
   const wins = useRef(new Map<string, HTMLDivElement>());
-  const cam = useRef<Camera>(loadCamera() ?? { rx: 0, ry: 0, z: 1 });
+  const cam = useRef<Camera>(loadCamera() ?? { x: 0, y: 0, rx: 0, ry: 0, z: 1 });
   /** Какие предметы раскрыты, по порядку раскрытия: последний — поверх. По умолчанию — никакие. */
   const [open, setOpen] = useState<string[]>([]);
   const openRef = useRef<string[]>([]);
@@ -193,13 +197,18 @@ export function World() {
     const c = cam.current;
     const sphere = sphereRef.current;
     if (sphere) {
-      sphere.style.transform = `translateZ(${-R * c.z}px) scale3d(${c.z}, ${c.z}, ${c.z}) rotateX(${c.rx}deg) rotateY(${c.ry}deg)`;
+      sphere.style.transform =
+        `translate(${c.x}px, ${c.y}px) translateZ(${-R * c.z}px) scale3d(${c.z}, ${c.z}, ${c.z}) ` +
+        `rotateX(${c.rx}deg) rotateY(${c.ry}deg)`;
     }
-    // Чёрная дыра растёт с масштабом; диск раскрывается, когда шар наклоняют.
+    // Глаз смотрит на шар прямо, куда бы его ни сдвинули: сдвиг выглядит как в Figma, без перекоса.
+    const globe = globeRef.current;
+    if (globe) globe.style.perspectiveOrigin = `calc(50% + ${c.x}px) calc(50% + ${c.y}px)`;
+    // Чёрная дыра — в середине шара, растёт с масштабом.
     const hole = holeRef.current;
     if (hole) {
+      hole.style.translate = `${c.x}px ${c.y}px`;
       hole.style.setProperty('--bh-s', `${2 * HOLE * R * c.z}px`);
-      hole.style.setProperty('--bh-tilt', String(Math.cos(clamp(DISK_TILT - c.rx, 4, 86) * DEG)));
     }
     // Плитки ближе к краю шара тусклее, на обратной стороне не видны и не нажимаются.
     for (const card of cards) {
@@ -222,14 +231,26 @@ export function World() {
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
       const now = cam.current;
-      const short = { rx: Number(now.rx.toFixed(1)), ry: Number(now.ry.toFixed(1)), z: Number(now.z.toFixed(3)) };
+      const short = {
+        x: Math.round(now.x),
+        y: Math.round(now.y),
+        rx: Number(now.rx.toFixed(1)),
+        ry: Number(now.ry.toFixed(1)),
+        z: Number(now.z.toFixed(3)),
+      };
       localStorage.setItem(CAMERA_KEY, JSON.stringify(short));
       log('move', short);
     }, 300);
   };
 
   const setCamera = (next: Camera) => {
-    cam.current = { rx: clamp(next.rx, -RX_MAX, RX_MAX), ry: wrap(next.ry), z: clamp(next.z, Z_MIN, Z_MAX) };
+    cam.current = {
+      x: next.x,
+      y: next.y,
+      rx: clamp(next.rx, -RX_MAX, RX_MAX),
+      ry: wrap(next.ry),
+      z: clamp(next.z, Z_MIN, Z_MAX),
+    };
     applyCamera();
   };
 
@@ -237,34 +258,44 @@ export function World() {
   const turn = (dx: number, dy: number) => {
     const c = cam.current;
     const k = 1 / (R * c.z * DEG);
-    setCamera({ rx: c.rx - dy * k, ry: c.ry + dx * k, z: c.z });
+    setCamera({ ...c, rx: c.rx - dy * k, ry: c.ry + dx * k });
+  };
+
+  /** Масштаб вокруг точки экрана (sx, sy — от середины окна мира): она остаётся на месте. */
+  const zoomAt = (z: number, sx: number, sy: number) => {
+    const c = cam.current;
+    const k = clamp(z, Z_MIN, Z_MAX) / c.z;
+    setCamera({ ...c, x: sx - (sx - c.x) * k, y: sy - (sy - c.y) * k, z });
   };
 
   const stopGlide = () => cancelAnimationFrame(glide.current);
 
   const zoomStep = (dir: 1 | -1) => {
     stopGlide();
-    const c = cam.current;
-    setCamera({ ...c, z: c.z * Z_STEP ** dir });
+    zoomAt(cam.current.z * Z_STEP ** dir, 0, 0);
   };
 
-  /** Плавно повернуть шар. */
+  /** Плавно повернуть шар и вернуть его середину на середину экрана. */
   const glideTo = (rx: number, ry: number) => {
     stopGlide();
     const from = cam.current;
     const drx = clamp(rx, -RX_MAX, RX_MAX) - from.rx;
     const dry = wrap(ry - from.ry);
     const t0 = performance.now();
-    const duration = clamp(Math.hypot(drx, dry) * R * from.z * DEG * 0.45, 260, 900);
+    const duration = clamp(
+      Math.hypot(Math.hypot(drx, dry) * R * from.z * DEG, Math.hypot(from.x, from.y)) * 0.45,
+      260,
+      900,
+    );
     const step = (now: number) => {
       const e = easeInOut(Math.min(1, (now - t0) / duration));
-      setCamera({ rx: from.rx + drx * e, ry: from.ry + dry * e, z: from.z });
+      setCamera({ x: from.x * (1 - e), y: from.y * (1 - e), rx: from.rx + drx * e, ry: from.ry + dry * e, z: from.z });
       if (e < 1) glide.current = requestAnimationFrame(step);
     };
     glide.current = requestAnimationFrame(step);
   };
 
-  /** ← →: повернуть шар так, чтобы предмет оказался посередине. */
+  /** ← →: повернуть шар так, чтобы предмет оказался посередине экрана. */
   const showItem = (id: string) => {
     const s = spotOf.get(id);
     if (s) glideTo(s.lat / DEG, -s.lon / DEG);
@@ -319,7 +350,7 @@ export function World() {
   useLayoutEffect(() => {
     const world = worldRef.current;
     if (!loadCamera() && world) {
-      cam.current = { rx: 0, ry: 0, z: clamp((world.clientWidth * 0.85) / (2 * R), 0.3, 1) };
+      cam.current = { x: 0, y: 0, rx: 0, ry: 0, z: clamp((world.clientWidth * 0.85) / (2 * R), 0.3, 1) };
     }
     applyCamera();
     // Только при первом показе.
@@ -329,28 +360,30 @@ export function World() {
     const world = worldRef.current;
     if (!world) return;
 
-    // Колесо: вращать (Shift — вбок); с Ctrl — ближе / дальше. Страница браузера при этом не масштабируется.
+    // Колесо: вращать шар вокруг оси (Shift — наклонять); с Ctrl — масштаб вокруг указателя.
+    // Страница браузера при этом не масштабируется.
     const onWheel = (e: WheelEvent) => {
       const target = e.target instanceof Element ? e.target : null;
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? world.clientHeight : 1;
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         stopGlide();
-        const c = cam.current;
-        setCamera({ ...c, z: c.z * Math.exp(-e.deltaY * unit * 0.0015) });
+        const r = world.getBoundingClientRect();
+        zoomAt(
+          cam.current.z * Math.exp(-e.deltaY * unit * 0.0015),
+          e.clientX - r.left - r.width / 2,
+          e.clientY - r.top - r.height / 2,
+        );
         return;
       }
       // Консоль с длинным выводом прокручивается сама.
       if (target?.closest('.console')) return;
       e.preventDefault();
       stopGlide();
-      let dx = e.deltaX * unit;
-      let dy = e.deltaY * unit;
-      if (e.shiftKey && dx === 0) {
-        dx = dy;
-        dy = 0;
-      }
-      turn(-dx, -dy);
+      const dx = e.deltaX * unit;
+      const dy = e.deltaY * unit;
+      if (e.shiftKey) turn(0, -(dy || dx));
+      else turn(-(dx + dy), 0);
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -378,7 +411,13 @@ export function World() {
     const unregisterMove = registerReplay('move', (rec) => {
       if (typeof rec.rx !== 'number' || typeof rec.ry !== 'number') return;
       stopGlide();
-      setCamera({ rx: rec.rx, ry: rec.ry, z: typeof rec.z === 'number' ? rec.z : cam.current.z });
+      setCamera({
+        x: typeof rec.x === 'number' ? rec.x : 0,
+        y: typeof rec.y === 'number' ? rec.y : 0,
+        rx: rec.rx,
+        ry: rec.ry,
+        z: typeof rec.z === 'number' ? rec.z : cam.current.z,
+      });
     });
     const unregisterOpen = registerReplay('open', (rec) => {
       if (typeof rec.id === 'string') openItem(rec.id);
@@ -401,16 +440,15 @@ export function World() {
     // Обработчики читают всё через ref.
   }, []);
 
-  // ---------- тянуть фон: вращать шар ----------
+  // ---------- тянуть фон: двигаться, как в Figma ----------
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const target = e.target instanceof Element ? e.target : null;
-    // Внутри раскрытого примера — работа с ним, а не вращение. Названия раздела — выделение текста.
+    // Внутри раскрытого примера — работа с ним, а не перемещение. Названия раздела — выделение текста.
     if (target?.closest('.item-on, button, input, .zone-title, .zone-sub')) return;
     stopGlide();
-    const c = cam.current;
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, rx: c.rx, ry: c.ry, moved: false };
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, camX: cam.current.x, camY: cam.current.y, moved: false };
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -423,11 +461,10 @@ export function World() {
       world.setPointerCapture(d.id);
       world.classList.add('world-drag');
     }
-    const k = 1 / (R * cam.current.z * DEG);
-    setCamera({ rx: d.rx - (e.clientY - d.y) * k, ry: d.ry + (e.clientX - d.x) * k, z: cam.current.z });
+    setCamera({ ...cam.current, x: d.camX + e.clientX - d.x, y: d.camY + e.clientY - d.y });
   };
 
-  // Отпустил — шар остаётся так, как его повернули.
+  // Отпустил — мир остаётся там, где его оставили.
   const onPointerUp = () => {
     const d = drag.current;
     const world = worldRef.current;
@@ -540,28 +577,15 @@ export function World() {
       }}
     >
       <Starfield getTurn={() => cam.current} />
-      <div className="globe" style={{ perspective: `${EYE}px` }}>
-        <div className="bh" ref={holeRef}>
-          <div className="bh-halo" />
-          <div className="bh-lens" />
-          <div className="bh-disk bh-disk-back">
-            <div className="bh-ring" />
-            <div className="bh-beam" />
-          </div>
-          <div className="bh-photon" />
-          <div className="bh-shadow" />
-          <div className="bh-disk bh-disk-front">
-            <div className="bh-ring" />
-            <div className="bh-beam" />
-          </div>
-        </div>
+      <div className="globe" ref={globeRef} style={{ perspective: `${EYE}px` }}>
+        <div className="bh" ref={holeRef} />
         <div className="sphere" ref={sphereRef}>
           {cards.map(renderCard)}
         </div>
       </div>
       {open.map(renderWindow)}
       <p className="world-help">
-        клик по предмету — раскрыть · по названию темы — свернуть · ← → — к соседнему · тяни фон или колесо — вращать шар · Ctrl + «+» / «−» или Ctrl + колесо — масштаб{' '}
+        клик по предмету — раскрыть · по названию темы — свернуть · ← → — к соседнему · тяни фон — двигаться · колесо — вращать шар, с Shift — наклонять · Ctrl + «+» / «−» или Ctrl + колесо — масштаб{' '}
         <span ref={zoomLabel}>100%</span>
       </p>
     </div>

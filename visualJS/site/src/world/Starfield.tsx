@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 
 // Звёздное небо за шаром: звёзды и туманности лежат на далёкой небесной сфере. Когда шар вращают, небо
-// поворачивается медленнее — так видно глубину. Звёзды мерцают.
+// поворачивается медленнее, когда мир двигают — сдвигается чуть-чуть: так видно глубину. Звёзды мерцают.
 
 const DEG = Math.PI / 180;
 /** Во сколько раз небо поворачивается медленнее шара. */
 const SKY_TURN = 0.3;
+/** Какую долю сдвига мира проходит небо. */
+const SKY_PAN = 0.08;
 
 interface Star {
   x: number;
@@ -96,7 +98,7 @@ function makeSky() {
 
 const sky = makeSky();
 
-export function Starfield({ getTurn }: { getTurn: () => { rx: number; ry: number } }) {
+export function Starfield({ getTurn }: { getTurn: () => { x: number; y: number; rx: number; ry: number } }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -121,7 +123,7 @@ export function Starfield({ getTurn }: { getTurn: () => { rx: number; ry: number
     let frame = 0;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
-      const { rx, ry } = getTurn();
+      const { x: panX, y: panY, rx, ry } = getTurn();
       const ax = rx * SKY_TURN * DEG;
       const ay = ry * SKY_TURN * DEG;
       const sx = Math.sin(ax);
@@ -135,8 +137,8 @@ export function Starfield({ getTurn }: { getTurn: () => { rx: number; ry: number
         return [x1, y * cxr - z1 * sx, y * sx + z1 * cxr];
       };
       const f = Math.max(w, h) * 0.5;
-      const cx = w / 2;
-      const cy = h / 2;
+      const cx = w / 2 + panX * SKY_PAN;
+      const cy = h / 2 + panY * SKY_PAN;
       const t = now / 1000;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
