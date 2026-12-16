@@ -88,31 +88,62 @@ html,
   cursor: grabbing;
 }
 
-/* холст, как в Figma: гладкий, без сетки; сдвиг и масштаб ставит World (transform) */
-.camera {
+/* мир — шар; поворот и масштаб ставит World (transform у .sphere), глубину даёт perspective у .globe */
+.globe {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* очертание шара: плитки лежат на его поверхности */
+.ball {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 38% 32%,
+    rgba(255, 255, 255, 0.05),
+    rgba(255, 255, 255, 0.015) 55%,
+    rgba(0, 0, 0, 0.25) 100%
+  );
+  pointer-events: none;
+}
+
+.sphere {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+}
+
+/* плитка на шаре: касается поверхности в своей точке (transform ставит World) */
+.sphere > .card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  transform-origin: 0 0;
+  backface-visibility: hidden;
+}
+
+.sphere > .card-item {
+  width: 300px;
+}
+
+/* раскрытый пример — в окне перед тобой; его плитка остаётся на шаре невидимой, окно держится за неё */
+.card-item-on {
+  visibility: hidden;
+}
+
+/* окно раскрытого примера: ровно, лицом к тебе, у своей плитки (transform ставит World) */
+.world > .open-win {
   position: absolute;
   left: 0;
   top: 0;
   transform-origin: 0 0;
-}
-
-.plane {
-  display: flex;
-  align-items: flex-start;
-  gap: 48px;
-  width: max-content;
-}
-
-/* раздел учебника — область на полу */
-.zone {
-  padding: 14px 20px 20px;
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  background: rgba(74, 136, 199, 0.025);
-}
-
-.zone-head {
-  margin-bottom: 12px;
 }
 
 .zone-title {
@@ -141,11 +172,6 @@ html,
   text-transform: uppercase;
 }
 
-.zone-topics {
-  display: flex;
-  gap: 40px;
-}
-
 .topic-title {
   margin: 0 0 8px;
   color: var(--name);
@@ -156,11 +182,6 @@ html,
 
 .topic-title-on {
   cursor: pointer;
-}
-
-.topic-items {
-  display: flex;
-  gap: 24px;
 }
 
 /* предмет: пример — объёмная плита (свёрнутый — плитка с первой строкой кода) */
