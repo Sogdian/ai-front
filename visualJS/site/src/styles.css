@@ -33,8 +33,6 @@
   --gutter: #606366;
   --field-rgb: 43, 43, 43;
   --popup-rgb: 60, 63, 65;
-  --arm: #8c9094;
-  --arm-joint: #4e5254;
   --slab-hi: #272727;
   --slab-lo: #1c1c1c;
   --slab-shadow: rgba(0, 0, 0, 0.75);
@@ -75,8 +73,6 @@
   --gutter: #aeb3c2;
   --field-rgb: 247, 248, 250;
   --popup-rgb: 255, 255, 255;
-  --arm: #8c9094;
-  --arm-joint: #dfe1e5;
   --slab-hi: #d9dce3;
   --slab-lo: #c3c7d0;
   --slab-shadow: rgba(40, 50, 70, 0.18);
@@ -114,8 +110,6 @@
   --gutter: #b9b4a2;
   --field-rgb: 238, 232, 213;
   --popup-rgb: 253, 246, 227;
-  --arm: #93a1a1;
-  --arm-joint: #eee8d5;
   --slab-hi: #ddd5bf;
   --slab-lo: #cbc2aa;
   --slab-shadow: rgba(88, 110, 117, 0.22);
@@ -382,15 +376,43 @@ html,
 
 /* кнопка-значок: квадрат постоянного размера, значок не меняет ширину */
 /* .chip ниже по файлу задаёт отступы: селектор сильнее, чтобы значок стоял по центру */
+/* остальные кнопки-значки — как «Пауза»: квадрат с цветной рамкой и заливкой, только цвет свой */
 .chip.icon-btn {
-  width: 22px;
-  height: 22px;
+  --c: var(--accent-rgb);
+  width: 30px;
+  height: 30px;
   padding: 0;
   display: inline-grid;
   place-items: center;
+  border: 1px solid rgba(var(--c), 0.75);
+  border-radius: 6px;
+  background: rgba(var(--c), 0.18);
+  color: rgb(var(--c));
   font-size: 12px;
   letter-spacing: 0;
   line-height: 1;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+
+.chip.icon-btn:hover:not(:disabled) {
+  color: rgb(var(--c));
+  background: rgba(var(--c), 0.32);
+  box-shadow: 0 0 12px rgba(var(--c), 0.45);
+}
+
+/* включённый переключатель (связи, звук): заливка гуще */
+.chip.icon-btn.chip-on {
+  color: rgb(var(--c));
+  border-color: rgb(var(--c));
+  background: rgba(var(--c), 0.4);
+  box-shadow: 0 0 10px rgba(var(--c), 0.35);
+}
+
+.chip.icon-btn:disabled {
+  --c: 128, 128, 128;
+  opacity: 0.4;
 }
 
 
@@ -1353,9 +1375,13 @@ html,
   font-size: 12.5px;
   line-height: 1.45;
   letter-spacing: 0.02em;
-  transform: translate(-50%, -100%);
   pointer-events: none;
   animation: hintIn 0.15s ease-out both;
+}
+
+/* подсказка кнопки: одна строка */
+.hint-tip {
+  white-space: nowrap;
 }
 
 /* подсказка как в WebStorm: строка кода, пояснение, действие */
@@ -1435,32 +1461,9 @@ html,
   color: var(--name);
 }
 
-/* рука у key: переносит имя свойства из объекта в key */
-.arm {
-  position: fixed;
-  inset: 0;
-  z-index: 51;
-  width: 100vw;
-  height: 100vh;
-  overflow: visible;
-  pointer-events: none;
-}
 
-.arm-link {
-  stroke: var(--arm);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
 
-.arm-joint {
-  fill: var(--arm-joint);
-  stroke: var(--text);
-  stroke-width: 1.5;
-}
 
-.arm-tag {
-  z-index: 52;
-}
 
 .flyer-name {
   border-color: var(--name);

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { anchor, useAnchors, type Anchors } from '../../kit/anchors';
-import { centerOf, createArm, type Arm } from '../../kit/arm';
 import { BackButton } from '../../kit/BackButton';
 import { Cell } from '../../kit/Cell';
 import { cx } from '../../kit/cx';
@@ -384,72 +383,65 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     await wait(700, g);
     setLookup(null);
 
-    // Рука у key: берёт имя свойства из объекта, кладёт в key и вставляет в key внутри console.log.
-    const pt = (id: string, dx = 0) => () => {
-      const r = at.rectOf(id);
-      return r ? { x: dx ? r.left + dx : centerOf(r).x, y: centerOf(r).y } : null;
-    };
-    const arm: Arm = createArm(scopeId, () => {
-      const r = at.rectOf('tok:key:decl');
-      return r ? { x: r.left + r.width / 2, y: r.top } : null;
-    });
-    const reach = async (to: () => { x: number; y: number } | null, ms: number) => {
-      await arm.reach(to, ms);
+    // Копия имени свойства вылетает из объекта (там имя остаётся), дугой летит в key, потом в key внутри console.log.
+    // Место, откуда она взлетела и куда села, вспыхивает.
+    const hopName = async (fromId: string, toId: string, text: string, ms: number) => {
+      const a = at.rectOf(fromId);
+      const b = at.rectOf(toId);
+      if (a && b) {
+        const [x0, y0] = [a.left + a.width / 2, a.top + a.height / 2];
+        const [x1, y1] = [b.left + b.width / 2, b.top + b.height / 2];
+        const lift = 50 + Math.abs(x1 - x0) * 0.12;
+        const d = `M ${x0} ${y0} Q ${(x0 + x1) / 2} ${Math.min(y0, y1) - lift} ${x1} ${y1}`;
+        flash(at.getAnchor(fromId), NAME_COLOR, 400);
+        await flyAlong({ scope: scopeId, d, text, duration: ms, tone: 'name' });
+        flash(at.getAnchor(toId), NAME_COLOR, 500);
+      }
       alive(g);
     };
 
-    try {
-      for (let i = 0; i < order.length; i += 1) {
-        const key = order[i];
-        // Первый шаг подробно, следующие быстрее: механизм уже виден.
-        const t = (ms: number) => Math.round(ms * (i === 0 ? 1 : 0.75));
+    for (let i = 0; i < order.length; i += 1) {
+      const key = order[i];
+      // Первый шаг подробно, следующие быстрее: механизм уже виден.
+      const t = (ms: number) => Math.round(ms * (i === 0 ? 1 : 0.75));
 
-        // Строка for: рука берёт следующее имя свойства (копию: в объекте оно остаётся) и кладёт в key.
-        // Прежнее имя остаётся в key, пока не принесут новое.
-        setActive(L_FOR);
-        setCurrent(key);
-        setTag(L_FOR, undefined);
-        setTag(L_LOG, undefined);
-        setLoop((l) => ({ step: i + 1, total: order.length, key: l?.key }));
-        setLit(new Set(['tok:key:decl']));
-        sfx.whoosh();
-        await reach(pt(`mem:prop:${key}`, 22), t(650));
-        flash(at.getAnchor(`mem:prop:${key}`), NAME_COLOR, 400);
-        arm.hold(`"${key}"`);
-        sfx.tick();
-        await reach(pt('tok:key:decl'), t(650));
-        setTag(
-          L_FOR,
-          tag(
-            <>
-              key = <N>"{key}"</N>
-            </>,
-            'name',
-          ),
-        );
-        sfx.pop();
-        await pulse('tok:key:decl', 'mem:key', g, t(400));
-        setLoop({ step: i + 1, total: order.length, key });
-        await wait(t(200), g);
+      // Строка for: копия следующего имени свойства летит в key.
+      // Прежнее имя остаётся в key, пока не принесут новое.
+      setActive(L_FOR);
+      setCurrent(key);
+      setTag(L_FOR, undefined);
+      setTag(L_LOG, undefined);
+      setLoop((l) => ({ step: i + 1, total: order.length, key: l?.key }));
+      setLit(new Set(['tok:key:decl']));
+      sfx.whoosh();
+      await hopName(`mem:prop:${key}`, 'tok:key:decl', `"${key}"`, t(800));
+      sfx.tick();
+      setTag(
+        L_FOR,
+        tag(
+          <>
+            key = <N>"{key}"</N>
+          </>,
+          'name',
+        ),
+      );
+      sfx.pop();
+      await pulse('tok:key:decl', 'mem:key', g, t(400));
+      setLoop({ step: i + 1, total: order.length, key });
+      await wait(t(200), g);
 
-        // Строка console.log: рука вставляет имя в key.
-        setActive(L_LOG);
-        setLit(new Set(['tok:key:log']));
-        sfx.step();
-        await reach(pt('tok:key:log'), t(500));
-        arm.release();
-        flash(at.getAnchor('tok:key:log'), NAME_COLOR, 500);
-        void arm.home(t(450));
-        setTag(L_LOG, tag(<N>"{key}"</N>, 'name'));
-        sfx.pop();
-        await wait(t(260), g);
-        await flyRoute(routeToConsole(at, `tag:${L_LOG}`, key), key, g, 'name', t(620));
-        print(key);
-        sfx.drop();
-        await wait(t(260), g);
-      }
-    } finally {
-      arm.remove();
+      // Строка console.log: имя из key подставляется в key внутри вызова.
+      setActive(L_LOG);
+      setLit(new Set(['tok:key:log']));
+      sfx.step();
+      await hopName('tok:key:decl', 'tok:key:log', `"${key}"`, t(550));
+      setTag(L_LOG, tag(<N>"{key}"</N>, 'name'));
+      sfx.pop();
+      await wait(t(260), g);
+      await flyRoute(routeToConsole(at, `tag:${L_LOG}`, key), key, g, 'name', t(620));
+      print(key);
+      sfx.drop();
+      await wait(t(260), g);
     }
 
     // Имена кончились: цикл закончен, область блока вместе с key исчезает.

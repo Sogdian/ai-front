@@ -1,4 +1,3 @@
-import { cancelArms } from './arm';
 import { samplePath } from './routes';
 import { track } from './run';
 import { scaled } from './speed';
@@ -9,12 +8,11 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Полёты, которые идут прямо сейчас, и предмет, которому каждый принадлежит. */
 const running = new Map<Animation, string>();
 
-/** Оборвать полёты предмета scope: его летящие копии, огоньки и руки исчезают сразу. Другие предметы не трогаются. */
+/** Оборвать полёты предмета scope: его летящие копии и огоньки исчезают сразу. Другие предметы не трогаются. */
 export function cancelFlights(scope: string): void {
   for (const [animation, owner] of [...running]) {
     if (owner === scope) animation.cancel();
   }
-  cancelArms(scope);
 }
 
 /**
