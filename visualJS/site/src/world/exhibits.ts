@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { ShowKeys, ShowOrder, ShowValues } from '../topics/forIn/examples';
+import { ShowKeys } from '../topics/forIn/examples';
 import { VariablesScene } from '../topics/variables/VariablesScene';
 
 // Что лежит в мире: разделы учебника слева направо, в разделе — темы, в теме — предметы-примеры.
@@ -57,18 +57,6 @@ export const zones: Zone[] = [
             caption: 'Цикл достаёт ключи — имена свойств',
             code: 'const showKeys = () => { … }',
             Scene: ShowKeys,
-          },
-          {
-            id: 'for-in-values',
-            caption: 'Значение свойства по ключу: house[key]',
-            code: 'const showValues = () => { … }',
-            Scene: ShowValues,
-          },
-          {
-            id: 'for-in-order',
-            caption: 'Ключи-числа идут по возрастанию, а не как в коде',
-            code: 'const showOrder = () => { … }',
-            Scene: ShowOrder,
           },
         ],
       },
