@@ -14,9 +14,13 @@ import { Starfield } from './Starfield';
 // Свернуть — «← Назад» в окне или клик по названию темы. ← → — повернуть шар к соседнему предмету.
 // Вокруг — звёздное небо, в середине шара — чёрная дыра: плитки кружат вокруг неё.
 
-const CAMERA_KEY = 'jsplaybook.world.sphere';
-/** Радиус шара в пикселях поверхности (при масштабе 100 %). */
-const R = 760;
+const CAMERA_KEY = 'jsplaybook.world.globe';
+/** Записи прежних видов мира (плоский холст, маленький шар): при запуске убираются. */
+const OLD_KEYS = ['jsplaybook.world.camera', 'jsplaybook.world.sphere'];
+/** Радиус шара в пикселях поверхности (при масштабе 100 %): огромный — все примеры стоят на фоне чёрной дыры. */
+const R = 3200;
+/** Небо поворачивается так же, как при прежнем шаре радиуса 760. */
+const SKY_SCALE = R / 760;
 /** Расстояние от глаза до экрана: чем меньше, тем сильнее выпуклость. */
 const EYE = 2400;
 /** Шаг плиток-примеров по поверхности. */
@@ -24,11 +28,13 @@ const PITCH = 330;
 const TOPIC_GAP = 60;
 const ZONE_GAP = 120;
 /** Высота рядов от экватора: названия разделов, названия тем, примеры. */
-const ROW_ZONE = -175;
-const ROW_TOPIC = -110;
-const ROW_ITEM = 0;
-/** Тень чёрной дыры — такая доля радиуса шара. */
-const HOLE = 0.19;
+const ROW_ZONE = -130;
+const ROW_TOPIC = -65;
+const ROW_ITEM = 45;
+/** Запас чёрной дыры за краем самой дальней плитки, px поверхности. */
+const HOLE_MARGIN = 80;
+/** Половина ширины и высоты плитки — с запасом, px. */
+const CARD_HALF = { w: 170, h: 60 };
 /** Наклон шара вверх-вниз — не дальше полюсов. */
 const RX_MAX = 80;
 const Z_MIN = 0.2;
@@ -75,6 +81,10 @@ const cards: Card[] = (() => {
 })();
 
 const spotOf = new Map(cards.map((c) => [c.key, { lon: c.u / R, lat: c.v / R }]));
+
+/** Радиус чёрной дыры (px при масштабе 100 %): все плитки помещаются на её фоне. */
+const HOLE_R =
+  Math.max(...cards.map((c) => Math.hypot(Math.abs(c.u) + CARD_HALF.w, Math.abs(c.v) + CARD_HALF.h))) + HOLE_MARGIN;
 
 /** Плитка касается шара в своей точке. */
 const cardTransform = (c: Card) => `rotateY(${c.u / R}rad) rotateX(${-c.v / R}rad) translateZ(${R}px) translate(-50%, -50%)`;
@@ -208,7 +218,7 @@ export function World() {
     const hole = holeRef.current;
     if (hole) {
       hole.style.translate = `${c.x}px ${c.y}px`;
-      hole.style.setProperty('--bh-s', `${2 * HOLE * R * c.z}px`);
+      hole.style.setProperty('--bh-s', `${2 * HOLE_R * c.z}px`);
     }
     // Плитки ближе к краю шара тусклее, на обратной стороне не видны и не нажимаются.
     for (const card of cards) {
@@ -349,8 +359,11 @@ export function World() {
   // Первый показ: шар там, где был в прошлый раз, или лицом к разделам, во всю ширину окна.
   useLayoutEffect(() => {
     const world = worldRef.current;
+    for (const key of OLD_KEYS) localStorage.removeItem(key);
     if (!loadCamera() && world) {
-      cam.current = { x: 0, y: 0, rx: 0, ry: 0, z: clamp((world.clientWidth * 0.85) / (2 * R), 0.3, 1) };
+      // Вся чёрная дыра с примерами — во всю ширину или высоту окна.
+      const fit = Math.min(world.clientWidth, world.clientHeight * 1.6) / (2 * HOLE_R);
+      cam.current = { x: 0, y: 0, rx: 0, ry: 0, z: clamp(fit, 0.3, 1) };
     }
     applyCamera();
     // Только при первом показе.
@@ -576,7 +589,7 @@ export function World() {
         e.stopPropagation();
       }}
     >
-      <Starfield getTurn={() => cam.current} />
+      <Starfield getTurn={() => ({ ...cam.current, rx: cam.current.rx * SKY_SCALE, ry: cam.current.ry * SKY_SCALE })} />
       <div className="globe" ref={globeRef} style={{ perspective: `${EYE}px` }}>
         <div className="bh" ref={holeRef} />
         <div className="sphere" ref={sphereRef}>
