@@ -5,13 +5,12 @@ import { RunControls } from '../kit/RunControls';
 import { ScopeContext } from '../kit/scope';
 import { setZoom } from '../kit/zoom';
 import { allItems, zones, type Exhibit } from './exhibits';
-import { Starfield } from './Starfield';
 
 // Холст, как в Figma: разделы учебника — области, в них предметы-примеры. Сам по себе холст не двигается:
 // перетащил — так и осталось. Тянуть фон или колесо — двигаться; Ctrl + «+» / «−» и Ctrl + колесо — масштаб.
 // По умолчанию все предметы свёрнуты: видна первая строка кода. Клик по свёрнутому — раскрыть; раскрытых
 // может быть сколько угодно, работают все. Свернуть — кнопкой «← Назад» в окне примера
-// или кликом по названию темы (сворачивает все её примеры). ← → — к соседнему предмету. Фон — звёздное небо.
+// или кликом по названию темы (сворачивает все её примеры). ← → — к соседнему предмету.
 
 const CAMERA_KEY = 'jsplaybook.world.camera';
 /** Записи прежнего мира-шара: при запуске убираются. */
@@ -442,7 +441,6 @@ export function World() {
         e.stopPropagation();
       }}
     >
-      <Starfield getPan={() => cam.current} />
       <div className="camera" ref={cameraRef}>
         <div className="plane" ref={planeRef}>
           {zones.map((z) => (
