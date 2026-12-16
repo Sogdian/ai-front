@@ -12,7 +12,7 @@ import { nodeText, useTrace } from '../../kit/log';
 import { flash, sleep } from '../../kit/motion';
 import { RunStatus } from '../../kit/RunControls';
 import { useRun, useRunControl } from '../../kit/run';
-import { ConsolePanel, Hover, Line, N, V, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
+import { ConsolePanel, Hover, Line, N, tag, type ConsoleLine, type TagState, type Tags } from '../../kit/parts';
 import { roundedPath, wirePath, type Pt } from '../../kit/routes';
 import { SceneContext, type Doc, type HoverInfo, type SceneApi } from '../../kit/scene';
 import { GLOBAL_DOC, HEAP_DOC, LocalStoragePanel, outerDoc, RAM_DOC, STACK_DOC } from '../../kit/memory';
@@ -26,7 +26,7 @@ import { Wires, type WireSpec } from '../../kit/Wires';
 //
 //   const showKeys = () => {
 //     for (let key in house) {
-//       console.log(key);              // printValue: console.log(key, house[key]);
+//       console.log(key);
 //     }
 //   };
 // Клик по имени функции — вызов (выполняется всё внутри), клик по for — только цикл.
@@ -35,8 +35,6 @@ export interface ForInProp {
   name: string;
   /** Значение, как оно написано в коде. */
   value: string;
-  /** Имя в кавычках, как в коде: "12". */
-  quoted?: boolean;
 }
 
 export interface ForInConfig {
@@ -44,17 +42,10 @@ export interface ForInConfig {
   obj: string;
   /** Свойства в том порядке, в каком они написаны в коде. */
   props: ForInProp[];
-  /** console.log(key, obj[key]) вместо console.log(key). */
-  printValue?: boolean;
-  /** Подпись под объектом в памяти. */
-  note?: string;
 }
 
 /** Тип значения, как его показал бы WebStorm. */
 const typeOf = (value: string) => (value.startsWith('"') ? 'string' : 'number');
-
-/** Значение без кавычек — так его печатает console.log. */
-const printed = (value: string) => value.replace(/^"(.*)"$/, '$1');
 
 /** Очередь имён считает сам движок: объект собирается как в коде, и его проходит настоящий for..in. */
 function engineOrder(props: ForInProp[]): string[] {
@@ -68,7 +59,6 @@ function engineOrder(props: ForInProp[]): string[] {
 // Цвета темы: меняются вместе с ней.
 const NAME_COLOR = 'var(--name)';
 const MISS_COLOR = 'var(--dim)';
-const VALUE_COLOR = 'var(--value)';
 const CANCEL = Symbol('cancel');
 
 interface LoopState {
@@ -92,26 +82,6 @@ function laneX(at: Anchors): number | null {
   return code ? code.right - 48 : null;
 }
 
-/**
- * Из ячейки памяти на место подписи строки n: влево к свободному краю панели кода,
- * по краю до строки n, по ней влево до конца текста строки — там встанет подпись.
- */
-function routeToTag(at: Anchors, cellId: string, n: number, text: string): Pt[] | null {
-  const a = at.rectOf(cellId);
-  const src = at.rectOf(`src:${n}`);
-  const x = laneX(at);
-  if (!a || !src || x === null) return null;
-  const ay = a.top + a.height / 2;
-  const y = src.top + src.height / 2;
-  const land = src.right + 22 + (text.length * 10.8 + 18) / 2;
-  return [
-    [a.left, ay],
-    [x, ay],
-    [x, y],
-    [Math.min(land, x), y],
-  ];
-}
-
 /** Из подписи строки в консоль: вправо к краю, вниз до строки с курсором, влево туда, где встанет текст. */
 function routeToConsole(at: Anchors, fromId: string, text: string): Pt[] | null {
   const a = at.rectOf(fromId);
@@ -130,10 +100,9 @@ function routeToConsole(at: Anchors, fromId: string, text: string): Pt[] | null 
 
 export function ForInExample({ config }: { config: ForInConfig }) {
   const at = useAnchors();
-  const { fn, obj, props, printValue, note } = config;
+  const { fn, obj, props } = config;
   const order = useMemo(() => engineOrder(props), [props]);
   const byName = useMemo(() => Object.fromEntries(props.map((p) => [p.name, p])), [props]);
-  const outLine = (key: string) => (printValue ? `${key} ${printed(byName[key].value)}` : key);
 
   // Номера строк.
   const L_OBJ = 1;
@@ -209,21 +178,20 @@ export function ForInExample({ config }: { config: ForInConfig }) {
   const entities = useMemo(() => {
     const map: Record<string, { tokens: string[]; cell: string }> = {
       [obj]: {
-        tokens: ['tok:obj:decl', 'tok:obj:loop', ...(printValue ? ['tok:obj:read'] : [])],
+        tokens: ['tok:obj:decl', 'tok:obj:loop'],
         cell: 'mem:obj',
       },
       [fn]: { tokens: ['tok:fn:decl'], cell: 'mem:fn' },
-      key: { tokens: ['tok:key:decl', 'tok:key:log', ...(printValue ? ['tok:key:read'] : [])], cell: 'mem:key' },
+      key: { tokens: ['tok:key:decl', 'tok:key:log'], cell: 'mem:key' },
     };
     for (const p of props) {
       map[`prop:${p.name}`] = { tokens: [`tok:prop:${p.name}`, `tok:pval:${p.name}`], cell: `mem:prop:${p.name}` };
     }
     return map;
-  }, [fn, obj, props, printValue]);
+  }, [fn, obj, props]);
 
   // Подсказки по наведению — как Quick Documentation в WebStorm.
-  const propName = (p: ForInProp) => (p.quoted ? `"${p.name}"` : p.name);
-  const shape = `{ ${props.map((p) => `${propName(p)}: ${typeOf(p.value)}`).join('; ')} }`;
+  const shape = `{ ${props.map((p) => `${p.name}: ${typeOf(p.value)}`).join('; ')} }`;
   const PICK = 'Нажми: выделить';
   const STOP = 'Нажми: остановить';
   const HINT = {
@@ -243,10 +211,8 @@ export function ForInExample({ config }: { config: ForInConfig }) {
         'сверху вниз и кладёт в переменную ссылку на этот объект.',
     },
     prop: (p: ForInProp): Doc => ({
-      code: `(property) ${propName(p)}: ${typeOf(p.value)}`,
-      text: p.quoted
-        ? `Имя свойства — строка "${p.name}". Имена, похожие на целые числа, for..in выдаёт первыми, по возрастанию.`
-        : 'Имя свойства (ключ). Ключ — всегда строка: по нему движок находит значение.',
+      code: `(property) ${p.name}: ${typeOf(p.value)}`,
+      text: 'Имя свойства (ключ). Ключ — всегда строка: по нему движок находит значение.',
       act: PICK,
     }),
     value: (p: ForInProp): Doc => ({
@@ -281,14 +247,8 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     in: { code: `key in ${obj}`, text: `in: чьи свойства перебирать — объекта ${obj}.` },
     key: {
       code: 'let key: string',
-      text: printValue
-        ? `Имя свойства на текущем шаге — строка. Значение по этому имени читает ${obj}[key].`
-        : 'Имя свойства на текущем шаге — строка. Значение свойства в key не попадает и здесь не читается.',
+      text: 'Имя свойства на текущем шаге — строка. Значение свойства в key не попадает и здесь не читается.',
       act: PICK,
-    },
-    read: {
-      code: `${obj}[key]`,
-      text: `Чтение свойства по имени из key: движок находит в объекте свойство с этим именем и берёт значение. Номеров у свойств нет — только имена.`,
     },
     console: { code: 'console: Console', text: 'Встроенный объект браузера для вывода в консоль.' },
     log: {
@@ -311,9 +271,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     },
     memProp: (name: string, value: string): Doc => ({
       code: `${name}: ${value}`,
-      text: printValue
-        ? `Свойство объекта. Подсвечено, когда его имя лежит в key; ${obj}[key] читает его значение.`
-        : 'Свойство объекта. Подсвечено, когда его имя лежит в key. Значение при этом не читается.',
+      text: 'Свойство объекта. Подсвечено, когда его имя лежит в key. Значение при этом не читается.',
       act: PICK,
     }),
     memFn: {
@@ -443,7 +401,6 @@ export function ForInExample({ config }: { config: ForInConfig }) {
     try {
       for (let i = 0; i < order.length; i += 1) {
         const key = order[i];
-        const value = byName[key].value;
         // Первый шаг подробно, следующие быстрее: механизм уже виден.
         const t = (ms: number) => Math.round(ms * (i === 0 ? 1 : 0.75));
 
@@ -475,7 +432,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
         setLoop({ step: i + 1, total: order.length, key });
         await wait(t(200), g);
 
-        // Строка console.log: рука вставляет имя в key; со значением — ещё и obj[key] достаёт свойство.
+        // Строка console.log: рука вставляет имя в key.
         setActive(L_LOG);
         setLit(new Set(['tok:key:log']));
         sfx.step();
@@ -483,29 +440,11 @@ export function ForInExample({ config }: { config: ForInConfig }) {
         arm.release();
         flash(at.getAnchor('tok:key:log'), NAME_COLOR, 500);
         void arm.home(t(450));
-        if (printValue) {
-          setLit(new Set(['tok:key:log', 'tok:obj:read', 'tok:key:read']));
-          sfx.whoosh();
-          await pulse('tok:key:read', `mem:prop:${key}`, g, t(460));
-          flash(at.getAnchor(`mem:prop:${key}`), VALUE_COLOR, 500);
-          sfx.whoosh();
-          await flyRoute(routeToTag(at, `mem:prop:${key}`, L_LOG, `"${key}", ${value}`), value, g, 'value', t(700));
-          setTag(
-            L_LOG,
-            tag(
-              <>
-                <N>"{key}"</N>, <V>{value}</V>
-              </>,
-            ),
-          );
-        } else {
-          setTag(L_LOG, tag(<N>"{key}"</N>, 'name'));
-        }
+        setTag(L_LOG, tag(<N>"{key}"</N>, 'name'));
         sfx.pop();
         await wait(t(260), g);
-        const out = outLine(key);
-        await flyRoute(routeToConsole(at, `tag:${L_LOG}`, out), out, g, printValue ? 'value' : 'name', t(620));
-        print(out);
+        await flyRoute(routeToConsole(at, `tag:${L_LOG}`, key), key, g, 'name', t(620));
+        print(key);
         sfx.drop();
         await wait(t(260), g);
       }
@@ -696,7 +635,7 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                       live
                       onActivate={() => select(entity)}
                     >
-                      {p.quoted ? `"${p.name}"` : p.name}
+                      {p.name}
                     </Tok>
                     <Tok kind="punc" hint={HINT.colon}>
                       :{' '}
@@ -791,21 +730,6 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                   (
                 </Tok>
                 {keyTok('tok:key:log')}
-                {printValue && (
-                  <>
-                    <Tok kind="punc" hint={HINT.logArgs}>
-                      ,{' '}
-                    </Tok>
-                    {objTok('tok:obj:read')}
-                    <Tok kind="punc" hint={HINT.read}>
-                      [
-                    </Tok>
-                    {keyTok('tok:key:read')}
-                    <Tok kind="punc" hint={HINT.read}>
-                      ]
-                    </Tok>
-                  </>
-                )}
                 <Tok kind="punc" hint={HINT.logArgs}>
                   );
                 </Tok>
@@ -916,7 +840,6 @@ export function ForInExample({ config }: { config: ForInConfig }) {
                     />
                   );
                 })}
-                {note && <p className="scope-note">{note}</p>}
               </div>
               <div className="obj heap-fn">
                 <Hover as="h4" className="label heap-head" doc={HINT.fnHeap}>
