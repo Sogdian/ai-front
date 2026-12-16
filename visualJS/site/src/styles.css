@@ -723,6 +723,16 @@ html,
   line-height: var(--code-lh, 1.5);
 }
 
+/* за консоль тянут холст, как за фон */
+.item .console {
+  cursor: grab;
+  user-select: none;
+}
+
+.world-drag .console {
+  cursor: grabbing;
+}
+
 .console .label {
   margin-bottom: 4px;
 }

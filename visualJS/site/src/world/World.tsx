@@ -356,8 +356,9 @@ export function World() {
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const target = e.target instanceof Element ? e.target : null;
-    // Внутри раскрытого примера — работа с ним, а не перемещение. Названия раздела — выделение текста.
-    if (target?.closest('.item-on, button, input, .zone-title, .zone-sub')) return;
+    // Внутри раскрытого примера — работа с ним, а не перемещение; за консоль тянуть можно. Названия раздела — выделение текста.
+    if (target?.closest('button, input, .zone-title, .zone-sub')) return;
+    if (target?.closest('.item-on') && !target.closest('.console')) return;
     stopGlide();
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, camX: cam.current.x, camY: cam.current.y, moved: false };
   };
